@@ -19,7 +19,11 @@ jobs:
       run:
         working-directory: tools/cloudflare
     steps:
-      - uses: actions/checkout@v5
+      # This repository uses SHA-256 object IDs, which actions/checkout can't fetch (it creates a SHA-1 repository and
+      # asks for the commit by ID). A plain clone detects the format from the server.
+      - name: Check out
+        working-directory: .
+        run: git clone --depth 1 --branch "$GITHUB_REF_NAME" "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY" .
       - uses: actions/setup-node@v5
         with:
           node-version: 22
