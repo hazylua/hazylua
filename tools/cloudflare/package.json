@@ -1,6 +1,7 @@
 {
   "name": "hazylua",
   "private": true,
+  "license": "PolyForm-Noncommercial-1.0.0",
   "type": "module",
   "description": "The gateway Worker for hazylua.dev: serves the root page and forwards /<repository>/ to that repository's Worker, as routes.json maps them.",
   "scripts": {
