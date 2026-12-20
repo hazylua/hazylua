@@ -120,8 +120,30 @@ a:hover { color: var(--ember); }
 
 /* Columns: main and side, stacked on a phone. */
 .columns { display: flex; flex-wrap: wrap; gap: 24px; align-items: flex-start; }
-.main { flex: 999 1 560px; min-inline-size: 0; display: flex; flex-direction: column; gap: 24px; }
-.side { flex: 1 1 280px; min-inline-size: 0; display: flex; flex-direction: column; gap: 24px; }
+.main { flex: 999 1 560px; min-inline-size: 0; display: flex; flex-direction: column; gap: 24px; container-type: inline-size; }
+.side { flex: 1 1 280px; min-inline-size: 0; display: flex; flex-direction: column; gap: 24px; container-type: inline-size; }
+
+/* Live panels: whole cards drawn by the gateway at /live/ and framed here. A frame can't grow to fit its page, so
+   each is as tall as its card is at that width: the card's rows have fixed heights, and the frame's breakpoint (a
+   container query on its column) matches the card's own (a media query on the frame's width). The color scheme
+   must match the card's, or the browser paints the frame opaque instead of letting the smoke show through. */
+.live-frame { display: block; inline-size: 100%; border: 0; color-scheme: dark; background: transparent; }
+.live-systems { --rows: 6; block-size: calc(var(--systems-chrome) + var(--rows) * var(--system-row) - var(--system-first-trim)); }
+.live-visitors { block-size: var(--visitors-height); }
+:root {
+  /* Measured from the cards: head, padding and footer, then one row (the first has no top padding). */
+  --systems-chrome: 137px;
+  --system-row: 53px;
+  --system-first-trim: 11px;
+  --visitors-height: 291px;
+}
+@container (max-width: 640px) {
+  /* Rows take two lines (the bar under the path) and so does the footer. */
+  .live-systems { --systems-chrome: 160px; --system-row: 84px; }
+}
+/* Inside a frame: no page of its own around the card, which fills the frame. */
+.live { margin: 0; background: transparent; color-scheme: dark; }
+.live .card { box-sizing: border-box; min-block-size: 100vh; }
 .card { background: var(--card); }
 h2[data-part="title"] { margin: 0; }
 
@@ -178,19 +200,22 @@ h2[data-part="title"] { margin: 0; }
 .system-state { grid-area: state; color: var(--term-ok); }
 .system[data-state="down"] .system-state { color: var(--term-down); }
 .system[data-state="wait"] .system-state { color: var(--term-wait); }
-.system-path { grid-area: path; }
+.system-path { grid-area: path; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .system-beat { grid-area: beat; display: flex; align-items: flex-end; gap: 2px; block-size: 32px; }
-.system-beat span { flex: 1; min-block-size: 2px; background-color: var(--color-brand-haze); transition: block-size 0.4s ease; }
+.system-beat span { flex: 1; min-block-size: 2px; background-color: var(--color-brand-haze); }
 .system-beat span:last-child { background-color: var(--ember); }
+.system-beat span.beat-down { background-color: var(--term-down); }
 .system-ms { grid-area: ms; text-align: end; color: var(--color-text-muted); font-variant-numeric: tabular-nums; }
 .systems-foot {
-  display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px;
+  display: flex; justify-content: space-between; gap: 8px;
   padding-block-start: 12px; border-block-start: 1px solid var(--color-border);
   font-family: var(--font-mono); font-size: 13px; color: var(--color-text-muted);
 }
+.systems-foot span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .systems-foot b { font-weight: 400; color: var(--color-text); }
-@media (max-width: 720px) {
+@media (max-width: 640px) {
   .system { grid-template-columns: 56px minmax(0, 1fr) 56px; grid-template-areas: "state path ms" "beat beat beat"; }
+  .systems-foot { flex-direction: column; gap: 4px; }
 }
 
 /* Visitors */
@@ -201,17 +226,26 @@ h2[data-part="title"] { margin: 0; }
 .odo { display: inline-flex; font-family: var(--font-mono); font-size: 32px; line-height: 1; font-variant-numeric: tabular-nums; }
 .odo-human { color: var(--ember); }
 .odo-digit { display: inline-block; block-size: 1em; overflow: hidden; }
-.odo-strip { display: flex; flex-direction: column; transition: transform 0.5s cubic-bezier(0.2, 0.8, 0.2, 1); }
+/* Each strip rolls from the digit shown before the frame reloaded (--from) to the current one (--to). */
+.odo-strip {
+  display: flex;
+  flex-direction: column;
+  transform: translateY(calc(var(--to, 0) * -1em));
+  animation: odo-roll 0.9s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+@keyframes odo-roll { from { transform: translateY(calc(var(--from, 0) * -1em)); } }
 /* Heat strips: one cell per minute over the last hour, brighter where more visitors came in. */
 .heat { display: flex; flex-direction: column; gap: 3px; }
 .heat-row { display: grid; grid-template-columns: repeat(60, minmax(0, 1fr)); gap: 1px; }
-.heat-row span { block-size: 10px; opacity: 0.08; transition: opacity 0.4s ease; }
+.heat-row span { block-size: 10px; opacity: 0.08; }
 .heat-human span { background: var(--ember); }
 .heat-bot span { background: var(--color-palette-neutral-variant-70); }
 .heat-key { display: flex; justify-content: space-between; font-family: var(--font-mono); font-size: 11px; color: var(--color-text-muted); }
-.last-bot, .sample { margin: 0; font-size: 13px; line-height: 1.5; color: var(--color-text-muted); }
+.notes { display: flex; flex-direction: column; gap: 2px; }
+/* One line each, so the card keeps the height its frame was given. */
+.last-bot, .since { margin: 0; font-size: 13px; line-height: 1.5; color: var(--color-text-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .last-bot code { font-family: var(--font-mono); color: var(--color-text); }
-.sample { font-size: 12px; }
+.since { font-size: 12px; }
 .blink { color: var(--ember); animation: blink 2s steps(1) infinite; }
 
 /* Tonight */
@@ -229,5 +263,5 @@ h2[data-part="title"] { margin: 0; }
   .drift span, .glow, .flicker, .path::before, .path::after, .blink { animation: none; }
   /* Without motion the smoke rests on its first frame. */
   .smoke-tile { animation: none; }
-  .odo-strip, .heat-row span, .system-beat span { transition: none; }
+  .odo-strip { animation: none; }
 }
