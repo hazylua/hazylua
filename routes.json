@@ -2,5 +2,6 @@
   "designs": "hazylua-designs",
   "agents": "hazylua-agents",
   "finances": "hazylua-finances",
-  "violentmonkey-scripts": "hazylua-violentmonkey-scripts"
+  "violentmonkey-scripts": "hazylua-violentmonkey-scripts",
+  "logs": "hazylua-logs"
 }
