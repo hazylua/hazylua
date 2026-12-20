@@ -8,7 +8,7 @@
 import routes from "../../../routes.json";
 import { bindingName } from "./binding.js";
 import { beat, pruneHeartbeats, systems } from "./heartbeats.js";
-import { homeCss, systemsJson, systemsPanel, visitorsJson, visitorsPanel } from "./live.js";
+import { hitsJson, hitsPanel, homeCss, systemsJson, systemsPanel, visitorsJson, visitorsPanel } from "./live.js";
 import { moonResponse, moonSky, moonWords, readerPlace } from "./moon.js";
 import { isPageView, pruneVisits, recordVisit } from "./visits.js";
 
@@ -17,6 +17,8 @@ const live = {
   "/live/systems.json": (request, env) => systemsJson(env, request),
   "/live/visitors": (request, env) => visitorsPanel(env, request),
   "/live/visitors.json": (request, env) => visitorsJson(env, request),
+  "/live/hits": (request, env) => hitsPanel(env, request),
+  "/live/hits.json": (request, env) => hitsJson(env, request),
   "/live/moon.svg": (request) => moonResponse(request),
 };
 

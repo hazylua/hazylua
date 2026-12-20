@@ -155,12 +155,14 @@ a:hover { color: var(--ember); }
 .live-frame { display: block; inline-size: 100%; border: 0; color-scheme: dark; background: transparent; }
 .live-systems { --rows: 6; block-size: calc(var(--systems-chrome) + var(--rows) * var(--system-row) - var(--system-first-trim)); }
 .live-visitors { block-size: var(--visitors-height); }
+.live-hits { block-size: var(--hits-height); }
 :root {
   /* Measured from the cards: head, padding and footer, then one row (the first has no top padding). */
   --systems-chrome: 137px;
   --system-row: 53px;
   --system-first-trim: 11px;
   --visitors-height: 291px;
+  --hits-height: 269px;
 }
 @container (max-width: 640px) {
   /* Rows take two lines (the bar under the path); the one-line footer keeps the desktop chrome. */
