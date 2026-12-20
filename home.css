@@ -82,16 +82,19 @@ a:hover { color: var(--ember); }
 .mono { font-family: var(--font-mono); }
 .muted { color: var(--color-text-muted); }
 
-/* Sky: the moon behind the banner. */
-.sky { position: relative; z-index: 1; overflow: hidden; padding: 0 24px 64px; }
+/* The moon sits in the window's top-right corner as part of the ground: fixed like the ground's dots, and placed on
+   whole multiples of their 6 px pitch so its dots land on theirs. Pulled up into the corner so the disk clears the
+   banner's links. */
 .moon {
-  position: absolute;
-  inset-block-start: 12px;
-  inset-inline-end: max(24px, calc(50% - 560px));
-  inline-size: 160px;
-  block-size: 160px;
-  image-rendering: pixelated;
+  position: fixed;
+  z-index: 0;
+  inset-block-start: -24px;
+  inset-inline-start: round(down, calc(100% - 234px), 6px);
+  inline-size: 240px;
+  block-size: 240px;
+  pointer-events: none;
 }
+.sky { position: relative; z-index: 1; overflow: hidden; padding: 0 24px 64px; }
 
 .page { position: relative; max-inline-size: 1120px; margin: 0 auto; display: flex; flex-direction: column; gap: 24px; }
 
@@ -222,10 +225,19 @@ h2[data-part="title"] { margin: 0; }
 .system[data-state="down"] .system-state { color: var(--term-down); }
 .system[data-state="wait"] .system-state { color: var(--term-wait); }
 .system-path { grid-area: path; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.system-beat { grid-area: beat; display: flex; align-items: flex-end; gap: 2px; block-size: 32px; }
-.system-beat span { flex: 1; min-block-size: 2px; background-color: var(--color-brand-haze); }
-.system-beat span:last-child { background-color: var(--ember); }
-.system-beat span.beat-down { background-color: var(--term-down); }
+/* Heartbeat sparkline (drawn by sparkline() in tools/cloudflare/src/live.js). */
+.system-beat { grid-area: beat; position: relative; block-size: 32px; }
+.spark-fill {
+  position: absolute; inset: 0;
+  background-image: radial-gradient(circle at 1px 1px, rgb(240 234 227 / 0.45) 0.8px, transparent 1.1px);
+  background-size: 3px 3px;
+}
+.system-beat svg { position: absolute; inset: 0; inline-size: 100%; block-size: 100%; overflow: visible; }
+.system-beat polyline { fill: none; stroke: var(--color-text); stroke-width: 1.25; stroke-linejoin: round; vector-effect: non-scaling-stroke; }
+.system-beat .spark-down { stroke: var(--term-down); stroke-width: 2; vector-effect: non-scaling-stroke; }
+.spark-now { position: absolute; inline-size: 6px; block-size: 6px; border-radius: 50%; background: var(--ember); translate: -50% -50%; }
+.spark-hits { position: absolute; inset: 0; display: flex; }
+.spark-hits span { flex: 1; }
 .system-ms { grid-area: ms; text-align: end; color: var(--color-text-muted); font-variant-numeric: tabular-nums; }
 .systems-foot {
   display: flex; justify-content: space-between; gap: 8px;
@@ -276,7 +288,7 @@ h2[data-part="title"] { margin: 0; }
 
 @media (max-width: 600px) {
   .sky { padding-inline: 16px; }
-  .moon { inline-size: 112px; block-size: 112px; }
+  .moon { inset-block-start: -18px; inset-inline-start: round(down, calc(100% - 162px), 6px); inline-size: 168px; block-size: 168px; }
   .banner { padding-block: 120px 40px; }
 }
 

@@ -15,8 +15,12 @@
 </head>
 <body class="dots">
 <div class="smoke" aria-hidden="true"><div class="smoke-tile"></div><div class="smoke-tile"></div><div class="smoke-tile"></div><div class="smoke-tile"></div></div>
+<!-- Drawn by the gateway for the reader's hemisphere; a smaller grid on phones keeps the dots on the ground's pitch. -->
+<picture>
+  <source media="(max-width: 600px)" srcset="/live/moon.svg?cells=28">
+  <img class="moon" id="moon" src="/live/moon.svg" alt="Tonight's moon" width="240" height="240">
+</picture>
 <div class="sky">
-  <canvas class="moon" id="moon" width="64" height="64" role="img" aria-label="Tonight's moon"></canvas>
 
   <div class="page">
     <header class="banner">
