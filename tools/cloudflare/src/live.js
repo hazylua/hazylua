@@ -1,10 +1,9 @@
 // The homepage's live panels, drawn on the server as whole small HTML documents. The homepage frames them, and each
 // reloads itself with <meta http-equiv="refresh">, so they stay current with JavaScript turned off.
 //
-// A reloading frame is empty until its new document has its styles, which reads as a flicker. So the homepage stacks
-// two copies of each panel: the front one, and a back one (?back=1) that only shows while the front one reloads. The
-// front copy reloads on whole multiples of the period and the back copy half a period later, by the server's clock,
-// so the two are never empty at once.
+// A reloading frame is empty until its new document has its stylesheets, so any stylesheet the browser has to ask the
+// server about again shows as a flicker. Both stylesheets are therefore cached for good: SELF Web's versioned folder
+// already is, and home.css is linked as /home.css?v=<its hash>, which the gateway serves as immutable.
 import { readHeartbeats } from "./heartbeats.js";
 import { isHuman, readVisits } from "./visits.js";
 
@@ -19,23 +18,10 @@ const escape = (text) =>
 
 const clock = (minute) => new Date(minute * 60_000).toISOString().slice(11, 16);
 
-// Seconds until this copy's next reload: the next multiple of the period, shifted by half a period for the back copy.
-// A reload due in under 2 s waits a period more, so a slow load never turns into back-to-back reloads.
-function secondsToReload(now, period, back) {
-  const ms = period * 1000;
-  const due = (((back ? ms / 2 : 0) - now) % ms + ms) % ms;
-  const seconds = Math.round(due / 1000);
-  return seconds < 2 ? seconds + period : seconds;
-}
+// home.css by its content hash (written into the Worker's config by build.mjs), so the URL changes with every edit.
+export const homeCss = (env) => (env.HOME_CSS_HASH ? `/home.css?v=${env.HOME_CSS_HASH}` : "/home.css");
 
-function reloadUrl(path, params, back) {
-  const query = new URLSearchParams(params);
-  if (back) query.set("back", "1");
-  const text = query.toString();
-  return text ? `${path}?${text}` : path;
-}
-
-function page(title, refreshUrl, seconds, body) {
+function page(env, title, refreshUrl, seconds, body) {
   return `<!doctype html>
 <html lang="en" data-mode="dark">
 <head>
@@ -46,7 +32,7 @@ function page(title, refreshUrl, seconds, body) {
 <title>${escape(title)}</title>
 <base target="_top">
 <link rel="stylesheet" href="${SELF_WEB}/self-web.min.css">
-<link rel="stylesheet" href="/home.css">
+<link rel="stylesheet" href="${homeCss(env)}">
 </head>
 <body class="live">
 ${body}
@@ -99,7 +85,6 @@ const SYSTEMS_PERIOD = 60;
 const VISITORS_PERIOD = 30;
 
 export async function systemsPanel(env, request, now = Date.now()) {
-  const back = new URL(request.url).searchParams.has("back");
   const systems = await readHeartbeats(env.DB, BEATS);
   const nowMinute = Math.floor(now / 60_000);
   let down = 0;
@@ -116,9 +101,10 @@ export async function systemsPanel(env, request, now = Date.now()) {
   const summary = down ? { state: "down", text: `[ ${down} DOWN ]` } : waiting ? { state: "wait", text: "[ WAITING ]" } : { state: "ok", text: "[ ALL OK ]" };
   return respond(
     page(
+      env,
       "~/systems",
-      reloadUrl("/live/systems", {}, back),
-      secondsToReload(now, SYSTEMS_PERIOD, back),
+      "/live/systems",
+      SYSTEMS_PERIOD,
       `<section data-scope="panel" data-part="container" class="card" aria-labelledby="systems-title">
   <div data-scope="panel" data-part="head" class="card-head">
     <h2 class="card-title" id="systems-title"><span class="card-scheme">~/</span>systems</h2>
@@ -175,7 +161,6 @@ function heatRow(perMinute, kind, noun) {
 export async function visitorsPanel(env, request, now = Date.now()) {
   const visits = await readVisits(env.DB, now, MINUTES);
   const url = new URL(request.url);
-  const back = url.searchParams.has("back");
   const [fromHumans, fromBots] = (url.searchParams.get("from") ?? "").split(".").map((n) => Number.parseInt(n, 10));
   const { humans, bots } = visits.day;
   const digits = Math.max(5, String(humans).length, String(bots).length);
@@ -186,9 +171,10 @@ export async function visitorsPanel(env, request, now = Date.now()) {
     : "Nobody counted yet.";
   return respond(
     page(
+      env,
       "Visitors",
-      reloadUrl("/live/visitors", { from: `${humans}.${bots}` }, back),
-      secondsToReload(now, VISITORS_PERIOD, back),
+      `/live/visitors?from=${humans}.${bots}`,
+      VISITORS_PERIOD,
       `<section data-scope="panel" data-part="container" class="card" aria-labelledby="visitors-title">
   <div data-scope="panel" data-part="head">
     <div data-scope="panel" data-part="heading"><h2 data-scope="panel" data-part="title" id="visitors-title">Visitors</h2><span data-scope="panel" data-part="description">Every page on hazylua.dev, last 24 h</span></div>
