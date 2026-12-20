@@ -11,7 +11,7 @@ import { systemsJson, systemsPanel, visitorsJson, visitorsPanel } from "./live.j
 import { isPageView, pruneVisits, recordVisit } from "./visits.js";
 
 const live = {
-  "/live/systems": (request, env) => systemsPanel(env),
+  "/live/systems": (request, env) => systemsPanel(env, request),
   "/live/systems.json": (request, env) => systemsJson(env),
   "/live/visitors": (request, env) => visitorsPanel(env, request),
   "/live/visitors.json": (request, env) => visitorsJson(env),
