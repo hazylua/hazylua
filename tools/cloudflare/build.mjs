@@ -1,6 +1,7 @@
 // Builds the gateway for hazylua.dev:
 //   dist/              the gateway's own static files, whose root is the domain's root: the profile page and its files
-//   wrangler.json      the Worker's config, with one service binding per entry in routes.json
+//   wrangler.json      the Worker's config, with one service binding per entry in routes.json, the D1 database
+//                      that holds visits and heartbeats, and the Cron Trigger that checks each system every minute
 // routes.json, at the repository's root, is the whole path map: a repository name, which is also its path, and the
 // deployment that serves it. It holds nothing host-specific, so another host (a reverse proxy on a server) can read the
 // same file. Adding a repository to the site is one line there, once its Worker exists.
@@ -39,6 +40,12 @@ const config = {
     // Every request reaches gateway.js first, so a file in dist/ can never shadow a repository's path.
     run_worker_first: true,
   },
+  // Visits and heartbeats. The id only names the database inside the account; the deploy token grants access.
+  d1_databases: [
+    { binding: "DB", database_name: "hazylua-gateway", database_id: "0681af18-245b-48b9-ba97-da615b7fef34", migrations_dir: "migrations" },
+  ],
+  // Heartbeats: every system is checked once a minute.
+  triggers: { crons: ["* * * * *"] },
   services: Object.entries(routes).map(([repository, deployment]) => ({ binding: bindingName(repository), service: deployment })),
 };
 writeFileSync(join(here, "wrangler.json"), `${JSON.stringify(config, null, 2)}\n`);
