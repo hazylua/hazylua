@@ -14,12 +14,13 @@
 <link rel="stylesheet" href="home.css">
 </head>
 <body class="dots">
-<div class="smoke" aria-hidden="true"><div class="smoke-tile"></div><div class="smoke-tile"></div><div class="smoke-tile"></div><div class="smoke-tile"></div></div>
-<!-- Drawn by the gateway for the reader's hemisphere; a smaller grid on phones keeps the dots on the ground's pitch. -->
+<!-- Drawn by the gateway as the reader sees it from where they are; a smaller grid on phones keeps the dots on the
+     ground's pitch. Before the smoke, so the smoke drifts over it. -->
 <picture>
-  <source media="(max-width: 600px)" srcset="/live/moon.svg?cells=28">
-  <img class="moon" id="moon" src="/live/moon.svg" alt="Tonight's moon" width="240" height="240">
+  <source media="(max-width: 600px)" srcset="/live/moon.svg?cells=42">
+  <img class="moon" id="moon" src="/live/moon.svg" alt="Tonight's moon" width="360" height="360">
 </picture>
+<div class="smoke" aria-hidden="true"><div class="smoke-tile"></div><div class="smoke-tile"></div><div class="smoke-tile"></div><div class="smoke-tile"></div></div>
 <div class="sky">
 
   <div class="page">
@@ -77,6 +78,5 @@
     <footer class="foot"><span>hazylua.dev</span></footer>
   </div>
 </div>
-<script src="home.js"></script>
 </body>
 </html>

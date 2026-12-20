@@ -82,16 +82,17 @@ a:hover { color: var(--ember); }
 .mono { font-family: var(--font-mono); }
 .muted { color: var(--color-text-muted); }
 
-/* The moon sits in the window's top-right corner as part of the ground: fixed like the ground's dots, and placed on
-   whole multiples of their 6 px pitch so its dots land on theirs. Pulled up into the corner so the disk clears the
-   banner's links. */
+/* The moon peeks in at the window's top-right corner, cut off by both edges, as part of the ground: fixed like the
+   ground's dots, placed on whole multiples of their 6 px pitch so its dots land on theirs, and under the smoke, which
+   drifts over it. Its disk spans the middle 80% of the drawing (288 px of 360), centred 60 px in from the right
+   edge and 72 px down, so about a quarter of it is out of sight each way. */
 .moon {
   position: fixed;
   z-index: 0;
-  inset-block-start: -24px;
-  inset-inline-start: round(down, calc(100% - 234px), 6px);
-  inline-size: 240px;
-  block-size: 240px;
+  inset-block-start: -108px;
+  inset-inline-start: round(down, calc(100% - 240px), 6px);
+  inline-size: 360px;
+  block-size: 360px;
   pointer-events: none;
 }
 .sky { position: relative; z-index: 1; overflow: hidden; padding: 0 24px 64px; }
@@ -291,7 +292,8 @@ h2[data-part="title"] { margin: 0; }
 
 @media (max-width: 600px) {
   .sky { padding-inline: 16px; }
-  .moon { inset-block-start: -18px; inset-inline-start: round(down, calc(100% - 162px), 6px); inline-size: 168px; block-size: 168px; }
+  /* 42 cells: a 202 px disk centred 42 px in from the right and 54 px down. */
+  .moon { inset-block-start: -72px; inset-inline-start: round(down, calc(100% - 168px), 6px); inline-size: 252px; block-size: 252px; }
   .banner { padding-block: 120px 40px; }
 }
 
