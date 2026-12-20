@@ -1,9 +1,16 @@
-// The homepage's live panels, drawn on the server as whole small HTML documents. The homepage frames them, and each
-// reloads itself with <meta http-equiv="refresh">, so they stay current with JavaScript turned off.
+// The homepage's live panels, drawn on the server as small HTML documents that the homepage frames. A panel is a
+// single long response: the gateway writes the first card, then a new card every period, and CSS shows only the
+// newest (home.css hides every card that has a later one). The frame doesn't reload between cards, so it doesn't
+// blink, and it needs no JavaScript.
 //
-// A reloading frame is empty until its new document has its stylesheets, so any stylesheet the browser has to ask the
-// server about again shows as a flicker. Both stylesheets are therefore cached for good: SELF Web's versioned folder
-// already is, and home.css is linked as /home.css?v=<its hash>, which the gateway serves as immutable.
+// A frame that is still loading holds up its page's load event (and keeps the tab's spinner going), so the frame's
+// first answer is an ordinary page with one card. At the panel's next tick its <meta http-equiv="refresh"> swaps it
+// for the stream (?stream), by which time the homepage has long finished loading. A stream ends after STREAM_SECONDS,
+// which keeps the document from growing for ever; its own refresh only counts down once the document has finished
+// loading, so it reopens the stream a few seconds later, and does the same if the connection drops.
+//
+// Both stylesheets are cached for good (SELF Web's versioned folder, and home.css linked as /home.css?v=<its hash>,
+// which the gateway serves as immutable), so a reopened panel paints at once.
 import { readHeartbeats } from "./heartbeats.js";
 import { isHuman, readVisits } from "./visits.js";
 import { cachedRead } from "./cache.js";
@@ -14,7 +21,7 @@ const MINUTES = 60;
 // A system whose last check is older than this is shown as waiting: the Cron Trigger has stopped reaching it.
 const STALE_MINUTES = 5;
 // How long one D1 read serves every viewer. Heartbeats land once a minute, so 20 s windows show a new beat within 20 s
-// of the Cron Trigger writing it; visits change by the second, and the panel reloads every 30 s.
+// of the Cron Trigger writing it; visits change by the second, and the panel gets a new card every 30 s.
 const SYSTEMS_CACHE_SECONDS = 20;
 const VISITS_CACHE_SECONDS = 15;
 
@@ -32,34 +39,100 @@ const clock = (minute) => new Date(minute * 60_000).toISOString().slice(11, 16);
 // home.css by its content hash (written into the Worker's config by build.mjs), so the URL changes with every edit.
 export const homeCss = (env) => (env.HOME_CSS_HASH ? `/home.css?v=${env.HOME_CSS_HASH}` : "/home.css");
 
-function page(env, title, refreshUrl, seconds, body) {
+// How long one streamed panel lives, and how soon after it ends (or its connection drops) the frame reopens it.
+const STREAM_SECONDS = 30 * 60;
+const REOPEN_SECONDS = 5;
+
+// `refresh` is the meta refresh's content: seconds, then optionally "; url=...".
+function head(env, title, refresh) {
   return `<!doctype html>
 <html lang="en" data-mode="dark">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta http-equiv="refresh" content="${seconds}; url=${escape(refreshUrl)}">
+<meta http-equiv="refresh" content="${escape(refresh)}">
 <meta name="robots" content="noindex">
 <title>${escape(title)}</title>
 <base target="_top">
 <link rel="stylesheet" href="${SELF_WEB}/self-web.min.css">
 <link rel="stylesheet" href="${homeCss(env)}">
 </head>
-<body class="live">
-${body}
-</body>
-</html>
+<body class="live live-stream">
 `;
 }
 
-function respond(html) {
-  return new Response(html, {
-    headers: {
-      "content-type": "text/html; charset=utf-8",
-      "cache-control": "no-store",
-      "x-robots-tag": "noindex",
-    },
-  });
+const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+// Milliseconds until the next whole multiple of the period, plus an offset, by the server's clock: every open panel
+// asks for its next card in the same cache window, so they share one D1 read.
+const untilTick = (now, period, offset) => {
+  const ms = period * 1000;
+  return ms - ((((now - offset * 1000) % ms) + ms) % ms);
+};
+
+const HEADERS = {
+  "content-type": "text/html; charset=utf-8",
+  "cache-control": "no-store, no-transform",
+  // Uncompressed: the runtime gzips text by default, and its gzip holds streamed cards back until a buffer fills.
+  "content-encoding": "identity",
+  "x-robots-tag": "noindex",
+};
+
+/**
+ * Streams a panel: `render(now, index, previous)` returns `{ html, state }` for one card; `state` is handed to the next
+ * call (the visitors card rolls its digits from the last numbers). The first card is drawn before the response
+ * starts, so a failing first read still answers with an error; a failing later read skips that card.
+ */
+async function streamPanel(env, request, title, period, offset, render, now = Date.now()) {
+  if (request.method === "HEAD") return new Response(null, { headers: HEADERS });
+  const first = await render(now, 0, undefined);
+  const encoder = new TextEncoder();
+  const { readable, writable } = new TransformStream();
+  const writer = writable.getWriter();
+  const write = (text) => writer.write(encoder.encode(text));
+
+  (async () => {
+    try {
+      await write(head(env, title, String(REOPEN_SECONDS)) + first.html + "\n");
+      const end = now + STREAM_SECONDS * 1000;
+      let previous = first.state;
+      for (let index = 1; ; index++) {
+        await sleep(untilTick(Date.now(), period, offset));
+        if (Date.now() >= end) break;
+        let card;
+        try {
+          card = await render(Date.now(), index, previous);
+        } catch (error) {
+          console.error("live card skipped", error);
+          continue;
+        }
+        previous = card.state;
+        await write(card.html + "\n");
+      }
+      await write("</body>\n</html>\n");
+      await writer.close();
+    } catch {
+      // The reader went away (the tab closed or moved on): nothing left to write to.
+      await writer.abort().catch(() => {});
+    }
+  })();
+
+  return new Response(readable, { headers: HEADERS });
+}
+
+/**
+ * Answers a panel: the stream when the URL asks for it, otherwise one card and a refresh into the stream at the next
+ * tick that is at least MIN_HANDOVER_SECONDS away (so it lands well after the homepage's load event).
+ */
+const MIN_HANDOVER_SECONDS = 10;
+async function panel(env, request, title, period, offset, render, now = Date.now()) {
+  const url = new URL(request.url);
+  if (url.searchParams.has("stream")) return streamPanel(env, request, title, period, offset, render, now);
+  if (request.method === "HEAD") return new Response(null, { headers: HEADERS });
+  const first = await render(now, 0, undefined);
+  let wait = Math.ceil(untilTick(now, period, offset) / 1000);
+  if (wait < MIN_HANDOVER_SECONDS) wait += period;
+  const html = head(env, title, `${wait}; url=${url.pathname}?stream`) + first.html + "\n</body>\n</html>\n";
+  return new Response(html, { headers: HEADERS });
 }
 
 /* Systems */
@@ -93,10 +166,12 @@ function sparkline(beats) {
 }
 
 const SYSTEMS_PERIOD = 60;
+// Heartbeats land a few seconds past each minute; ask 20 s in, when the minute's beat is written and cached.
+const SYSTEMS_OFFSET = 20;
 const VISITORS_PERIOD = 30;
+const VISITORS_OFFSET = 0;
 
-export async function systemsPanel(env, request, now = Date.now()) {
-  const systems = await heartbeats(request, env, BEATS, now);
+function systemsCard(systems, now, index) {
   const nowMinute = Math.floor(now / 60_000);
   let down = 0;
   let waiting = 0;
@@ -110,24 +185,22 @@ export async function systemsPanel(env, request, now = Date.now()) {
     return `<li class="system" data-state="${state}"><span class="system-state">${label}</span><a class="system-path" href="${escape(path)}">${escape(path)}</a>${beat}<span class="system-ms">${ms}</span></li>`;
   });
   const summary = down ? { state: "down", text: `[ ${down} DOWN ]` } : waiting ? { state: "wait", text: "[ WAITING ]" } : { state: "ok", text: "[ ALL OK ]" };
-  return respond(
-    page(
-      env,
-      "~/systems",
-      "/live/systems",
-      SYSTEMS_PERIOD,
-      `<section data-scope="panel" data-part="container" class="card" aria-labelledby="systems-title">
+  return `<section data-scope="panel" data-part="container" class="card" aria-labelledby="systems-title-${index}">
   <div data-scope="panel" data-part="head" class="card-head">
-    <h2 class="card-title" id="systems-title"><span class="card-scheme">~/</span>systems</h2>
+    <h2 class="card-title" id="systems-title-${index}"><span class="card-scheme">~/</span>systems</h2>
     <span class="status-badge" data-state="${summary.state}">${summary.text}</span>
   </div>
   <div data-scope="panel" data-part="body">
     <ul class="systems">${rows.join("")}</ul>
     <div class="systems-foot"><span>checked every minute</span></div>
   </div>
-</section>`,
-    ),
-  );
+</section>`;
+}
+
+export function systemsPanel(env, request, now = Date.now()) {
+  return panel(env, request, "~/systems", SYSTEMS_PERIOD, SYSTEMS_OFFSET, async (at, index) => ({
+    html: systemsCard(await heartbeats(request, env, BEATS, at), at, index),
+  }), now);
 }
 
 export async function systemsJson(env, request, now = Date.now()) {
@@ -148,8 +221,8 @@ export async function systemsJson(env, request, now = Date.now()) {
 
 /* Visitors */
 
-// Rolling digits: each strip starts at the digit shown before the reload (passed back in ?from=) and rolls to the
-// new one, so the counter moves between reloads without JavaScript.
+// Rolling digits: each strip starts at the digit shown on the previous card and rolls to the new one, so the counter
+// moves between cards without JavaScript.
 function odometer(value, before, digits, className) {
   const now = String(value).padStart(digits, "0");
   const then = String(Math.min(before, value)).padStart(digits, "0");
@@ -169,10 +242,7 @@ function heatRow(perMinute, kind, noun) {
     .join("");
 }
 
-export async function visitorsPanel(env, request, now = Date.now()) {
-  const counts = await visits(request, env, now);
-  const url = new URL(request.url);
-  const [fromHumans, fromBots] = (url.searchParams.get("from") ?? "").split(".").map((n) => Number.parseInt(n, 10));
+function visitorsCard(counts, request, index, from) {
   const { humans, bots } = counts.day;
   const digits = Math.max(5, String(humans).length, String(bots).length);
   const you = isHuman(request) ? "You look human." : "You look like a bot.";
@@ -180,20 +250,14 @@ export async function visitorsPanel(env, request, now = Date.now()) {
   const since = counts.total.since
     ? `<span title="Counting since ${new Date(counts.total.since).toISOString().slice(0, 10)}">All time: ${counts.total.humans.toLocaleString("en")} humans, ${counts.total.bots.toLocaleString("en")} bots</span>`
     : "Nobody counted yet.";
-  return respond(
-    page(
-      env,
-      "Visitors",
-      `/live/visitors?from=${humans}.${bots}`,
-      VISITORS_PERIOD,
-      `<section data-scope="panel" data-part="container" class="card" aria-labelledby="visitors-title">
+  return `<section data-scope="panel" data-part="container" class="card" aria-labelledby="visitors-title-${index}">
   <div data-scope="panel" data-part="head">
-    <div data-scope="panel" data-part="heading"><h2 data-scope="panel" data-part="title" id="visitors-title">Visitors</h2><span data-scope="panel" data-part="description">Every page on hazylua.dev, last 24 h</span></div>
+    <div data-scope="panel" data-part="heading"><h2 data-scope="panel" data-part="title" id="visitors-title-${index}">Visitors</h2><span data-scope="panel" data-part="description">Every page on hazylua.dev, last 24 h</span></div>
   </div>
   <div data-scope="panel" data-part="body" class="visitors">
     <div class="counts">
-      <div class="count"><span class="count-label">Humans</span>${odometer(humans, Number.isFinite(fromHumans) ? fromHumans : humans, digits, "odo odo-human")}</div>
-      <div class="count"><span class="count-label">Bots</span>${odometer(bots, Number.isFinite(fromBots) ? fromBots : bots, digits, "odo")}</div>
+      <div class="count"><span class="count-label">Humans</span>${odometer(humans, from?.humans ?? humans, digits, "odo odo-human")}</div>
+      <div class="count"><span class="count-label">Bots</span>${odometer(bots, from?.bots ?? bots, digits, "odo")}</div>
     </div>
     <div class="heat" role="img" aria-label="Visitors per minute over the last hour, humans on top, bots below">
       <div class="heat-row heat-human">${heatRow(counts.perMinute, "humans", "human")}</div>
@@ -206,9 +270,15 @@ export async function visitorsPanel(env, request, now = Date.now()) {
       <p class="since">${since}</p>
     </div>
   </div>
-</section>`,
-    ),
-  );
+</section>`;
+}
+
+// Each card rolls its digits from the numbers on the card before it.
+export function visitorsPanel(env, request, now = Date.now()) {
+  return panel(env, request, "Visitors", VISITORS_PERIOD, VISITORS_OFFSET, async (at, index, from) => {
+    const counts = await visits(request, env, at);
+    return { html: visitorsCard(counts, request, index, from), state: counts.day };
+  }, now);
 }
 
 export async function visitorsJson(env, request, now = Date.now()) {
