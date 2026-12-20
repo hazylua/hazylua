@@ -53,13 +53,21 @@
           </div>
         </section>
 
-        <!-- Drawn by the gateway from its heartbeats, and reloaded by the frame itself every minute. -->
-        <iframe id="systems" class="live-frame live-systems" src="/live/systems" title="Systems status" style="--rows: 6"></iframe>
+        <!-- Drawn by the gateway from its heartbeats and reloaded by the frame itself every minute. The back copy
+             shows only while the front one reloads (see tools/cloudflare/src/live.js). -->
+        <div id="systems" class="live-stack">
+          <iframe class="live-frame live-systems" src="/live/systems?back=1" title="Systems status, reloading" inert></iframe>
+          <iframe class="live-frame live-systems" src="/live/systems" title="Systems status" style="--rows: 6"></iframe>
+        </div>
       </main>
 
       <aside class="side">
-        <!-- Drawn by the gateway from its visit counts, and reloaded by the frame itself every 30 s. -->
-        <iframe class="live-frame live-visitors" src="/live/visitors" title="Who's here today"></iframe>
+        <!-- Drawn by the gateway from its visit counts and reloaded by the frame itself every 30 s, with a back copy
+             like the systems panel. -->
+        <div class="live-stack">
+          <iframe class="live-frame live-visitors" src="/live/visitors?back=1" title="Visitors, reloading" inert></iframe>
+          <iframe class="live-frame live-visitors" src="/live/visitors" title="Visitors"></iframe>
+        </div>
 
         <section data-scope="panel" data-part="container" class="card" aria-labelledby="tonight-title">
           <div data-scope="panel" data-part="head">

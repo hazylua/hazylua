@@ -1,5 +1,10 @@
 // The homepage's live panels, drawn on the server as whole small HTML documents. The homepage frames them, and each
 // reloads itself with <meta http-equiv="refresh">, so they stay current with JavaScript turned off.
+//
+// A reloading frame is empty until its new document has its styles, which reads as a flicker. So the homepage stacks
+// two copies of each panel: the front one, and a back one (?back=1) that only shows while the front one reloads. The
+// front copy reloads on whole multiples of the period and the back copy half a period later, by the server's clock,
+// so the two are never empty at once.
 import { readHeartbeats } from "./heartbeats.js";
 import { isHuman, readVisits } from "./visits.js";
 
@@ -13,6 +18,22 @@ const escape = (text) =>
   String(text).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
 
 const clock = (minute) => new Date(minute * 60_000).toISOString().slice(11, 16);
+
+// Seconds until this copy's next reload: the next multiple of the period, shifted by half a period for the back copy.
+// A reload due in under 2 s waits a period more, so a slow load never turns into back-to-back reloads.
+function secondsToReload(now, period, back) {
+  const ms = period * 1000;
+  const due = (((back ? ms / 2 : 0) - now) % ms + ms) % ms;
+  const seconds = Math.round(due / 1000);
+  return seconds < 2 ? seconds + period : seconds;
+}
+
+function reloadUrl(path, params, back) {
+  const query = new URLSearchParams(params);
+  if (back) query.set("back", "1");
+  const text = query.toString();
+  return text ? `${path}?${text}` : path;
+}
 
 function page(title, refreshUrl, seconds, body) {
   return `<!doctype html>
@@ -74,7 +95,11 @@ function sparkline(beats) {
   return `<span class="system-beat" aria-hidden="true"><span class="spark-fill" style="clip-path:polygon(${fill})"></span><svg viewBox="0 0 100 100" preserveAspectRatio="none">${lines}${downs}</svg>${now}<span class="spark-hits">${hits}</span></span>`;
 }
 
-export async function systemsPanel(env, now = Date.now()) {
+const SYSTEMS_PERIOD = 60;
+const VISITORS_PERIOD = 30;
+
+export async function systemsPanel(env, request, now = Date.now()) {
+  const back = new URL(request.url).searchParams.has("back");
   const systems = await readHeartbeats(env.DB, BEATS);
   const nowMinute = Math.floor(now / 60_000);
   let down = 0;
@@ -92,8 +117,8 @@ export async function systemsPanel(env, now = Date.now()) {
   return respond(
     page(
       "~/systems",
-      "/live/systems",
-      60,
+      reloadUrl("/live/systems", {}, back),
+      secondsToReload(now, SYSTEMS_PERIOD, back),
       `<section data-scope="panel" data-part="container" class="card" aria-labelledby="systems-title">
   <div data-scope="panel" data-part="head" class="card-head">
     <h2 class="card-title" id="systems-title"><span class="card-scheme">~/</span>systems</h2>
@@ -150,6 +175,7 @@ function heatRow(perMinute, kind, noun) {
 export async function visitorsPanel(env, request, now = Date.now()) {
   const visits = await readVisits(env.DB, now, MINUTES);
   const url = new URL(request.url);
+  const back = url.searchParams.has("back");
   const [fromHumans, fromBots] = (url.searchParams.get("from") ?? "").split(".").map((n) => Number.parseInt(n, 10));
   const { humans, bots } = visits.day;
   const digits = Math.max(5, String(humans).length, String(bots).length);
@@ -160,12 +186,12 @@ export async function visitorsPanel(env, request, now = Date.now()) {
     : "Nobody counted yet.";
   return respond(
     page(
-      "Who's here today",
-      `/live/visitors?from=${humans}.${bots}`,
-      30,
+      "Visitors",
+      reloadUrl("/live/visitors", { from: `${humans}.${bots}` }, back),
+      secondsToReload(now, VISITORS_PERIOD, back),
       `<section data-scope="panel" data-part="container" class="card" aria-labelledby="visitors-title">
   <div data-scope="panel" data-part="head">
-    <div data-scope="panel" data-part="heading"><h2 data-scope="panel" data-part="title" id="visitors-title">Who's here today</h2><span data-scope="panel" data-part="description">Counted at the door, last 24 h</span></div>
+    <div data-scope="panel" data-part="heading"><h2 data-scope="panel" data-part="title" id="visitors-title">Visitors</h2><span data-scope="panel" data-part="description">Every page on hazylua.dev, last 24 h</span></div>
   </div>
   <div data-scope="panel" data-part="body" class="visitors">
     <div class="counts">
