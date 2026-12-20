@@ -193,7 +193,7 @@ function light(x, y, sun, turn) {
 
 /** The moon `sky` (from `moonSky`) as an SVG of `cells` x `cells` dots on a 6 px pitch, dot centres at (6i + 1, 6j + 1)
  *  like the page's ground. */
-export function moonSvg(sky, cells = 60) {
+export function moonSvg(sky, cells = 81) {
   // The sun seen from the moon: behind it at new moon (z = -1), in front at full, off to the lit side between.
   const sunDir = {
     x: -Math.sin(sky.limb) * Math.sin(sky.phaseAngle),
@@ -249,7 +249,7 @@ export function moonWords(sky, place, now) {
 export function moonResponse(request, now = Date.now()) {
   const url = new URL(request.url);
   // A smaller grid on phones, so the drawing keeps the ground's pitch at its smaller size.
-  const cells = url.searchParams.get("cells") === "42" ? 42 : 60;
+  const cells = url.searchParams.get("cells") === "57" ? 57 : 81;
   const { latitude, longitude } = readerPlace(request);
   return new Response(moonSvg(moonSky(now, latitude, longitude), cells), {
     headers: {
