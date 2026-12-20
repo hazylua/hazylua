@@ -159,8 +159,8 @@ a:hover { color: var(--ember); }
   --visitors-height: 291px;
 }
 @container (max-width: 640px) {
-  /* Rows take two lines (the bar under the path) and so does the footer. */
-  .live-systems { --systems-chrome: 160px; --system-row: 84px; }
+  /* Rows take two lines (the bar under the path); the one-line footer keeps the desktop chrome. */
+  .live-systems { --system-row: 84px; }
 }
 /* Inside a frame: no page of its own around the card, which fills the frame. */
 .live { margin: 0; background: transparent; color-scheme: dark; }
