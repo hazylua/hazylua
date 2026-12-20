@@ -69,7 +69,6 @@ export async function systemsPanel(env, now = Date.now()) {
     return `<li class="system" data-state="${state}"><span class="system-state">${label}</span><a class="system-path" href="${escape(path)}">${escape(path)}</a><span class="system-beat" aria-hidden="true">${bars}</span><span class="system-ms">${ms}</span></li>`;
   });
   const summary = down ? { state: "down", text: `[ ${down} DOWN ]` } : waiting ? { state: "wait", text: "[ WAITING ]" } : { state: "ok", text: "[ ALL OK ]" };
-  const years = new Date(now).getUTCFullYear() - 2021;
   return respond(
     page(
       "~/systems",
@@ -82,7 +81,7 @@ export async function systemsPanel(env, now = Date.now()) {
   </div>
   <div data-scope="panel" data-part="body">
     <ul class="systems">${rows.join("")}</ul>
-    <div class="systems-foot"><span>uptime since graduation: <b>${years}y</b></span><span>checked every minute</span></div>
+    <div class="systems-foot"><span>checked every minute</span></div>
   </div>
 </section>`,
     ),
