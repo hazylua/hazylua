@@ -27,11 +27,15 @@ a:hover { color: var(--ember); }
 /* Smoke: three big clouds that drift through the grid by lighting its dots, made ahead of time by
    tools/smoke/gen.py. smoke.webp holds 144 frames (12 x 12) of 240 x 152 cells, one pixel per dot; it is scaled 6x
    so each pixel covers one dot, masked down to the dot itself, and stepped through with steps(), so it needs no
-   JavaScript. The frames loop and tile seamlessly, so four tiles cover screens wider or taller than one frame. */
+   JavaScript. The frames loop and tile seamlessly, so four tiles cover screens wider or taller than one frame.
+   Each tile plays the sheet twice, one frame apart, and cross-fades the two over every frame: the dots glide from
+   one frame's brightness to the next instead of jumping. plus-lighter adds the two layers, so the blend is an
+   exact mix with no dip in brightness halfway. */
 .smoke {
   --frame-w: 1440px;
   --frame-h: 912px;
   --loop: 108s;
+  --frame-time: calc(var(--loop) / 144);
   position: fixed;
   inset: 0;
   overflow: hidden;
@@ -42,35 +46,55 @@ a:hover { color: var(--ember); }
   grid-auto-rows: var(--frame-h);
 }
 .smoke-tile {
-  background-image: url(smoke.webp);
-  background-size: calc(12 * var(--frame-w)) calc(12 * var(--frame-h));
-  background-repeat: no-repeat;
-  image-rendering: pixelated;
+  position: relative;
+  isolation: isolate;
   -webkit-mask-image: radial-gradient(circle at 1px 1px, #000 1px, transparent 1.3px);
   mask-image: radial-gradient(circle at 1px 1px, #000 1px, transparent 1.3px);
   -webkit-mask-size: 6px 6px;
   mask-size: 6px 6px;
+}
+.smoke-tile::before,
+.smoke-tile::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background-image: url(smoke.webp);
+  background-size: calc(12 * var(--frame-w)) calc(12 * var(--frame-h));
+  background-repeat: no-repeat;
+  image-rendering: pixelated;
+  mix-blend-mode: plus-lighter;
   animation:
     smoke-col calc(var(--loop) / 12) steps(12) infinite,
-    smoke-row var(--loop) steps(12) infinite;
+    smoke-row var(--loop) steps(12) infinite,
+    smoke-out var(--frame-time) linear infinite;
+}
+/* The next frame, fading in while the current one fades out. */
+.smoke-tile::after {
+  animation-name: smoke-col, smoke-row, smoke-in;
+  animation-delay: calc(-1 * var(--frame-time)), calc(-1 * var(--frame-time)), 0s;
 }
 @keyframes smoke-col { from { background-position-x: 0; } to { background-position-x: calc(-12 * var(--frame-w)); } }
 @keyframes smoke-row { from { background-position-y: 0; } to { background-position-y: calc(-12 * var(--frame-h)); } }
+@keyframes smoke-out { from { opacity: 1; } to { opacity: 0; } }
+@keyframes smoke-in { from { opacity: 0; } to { opacity: 1; } }
 
 
 .mono { font-family: var(--font-mono); }
 .muted { color: var(--color-text-muted); }
 
-/* Sky: the moon behind the banner. */
-.sky { position: relative; z-index: 1; overflow: hidden; padding: 0 24px 64px; }
+/* The moon sits in the window's top-right corner as part of the ground: fixed like the ground's dots, and placed on
+   whole multiples of their 6 px pitch so its dots land on theirs. Pulled up into the corner so the disk clears the
+   banner's links. */
 .moon {
-  position: absolute;
-  inset-block-start: 12px;
-  inset-inline-end: max(24px, calc(50% - 560px));
-  inline-size: 160px;
-  block-size: 160px;
-  image-rendering: pixelated;
+  position: fixed;
+  z-index: 0;
+  inset-block-start: -24px;
+  inset-inline-start: round(down, calc(100% - 234px), 6px);
+  inline-size: 240px;
+  block-size: 240px;
+  pointer-events: none;
 }
+.sky { position: relative; z-index: 1; overflow: hidden; padding: 0 24px 64px; }
 
 .page { position: relative; max-inline-size: 1120px; margin: 0 auto; display: flex; flex-direction: column; gap: 24px; }
 
@@ -141,8 +165,8 @@ a:hover { color: var(--ember); }
   --visitors-height: 291px;
 }
 @container (max-width: 640px) {
-  /* Rows take two lines (the bar under the path) and so does the footer. */
-  .live-systems { --systems-chrome: 160px; --system-row: 84px; }
+  /* Rows take two lines (the bar under the path); the one-line footer keeps the desktop chrome. */
+  .live-systems { --system-row: 84px; }
 }
 /* Inside a frame: no page of its own around the card, which fills the frame. */
 .live { margin: 0; background: transparent; color-scheme: dark; }
@@ -205,10 +229,19 @@ h2[data-part="title"] { margin: 0; }
 .system[data-state="down"] .system-state { color: var(--term-down); }
 .system[data-state="wait"] .system-state { color: var(--term-wait); }
 .system-path { grid-area: path; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.system-beat { grid-area: beat; display: flex; align-items: flex-end; gap: 2px; block-size: 32px; }
-.system-beat span { flex: 1; min-block-size: 2px; background-color: var(--color-brand-haze); }
-.system-beat span:last-child { background-color: var(--ember); }
-.system-beat span.beat-down { background-color: var(--term-down); }
+/* Heartbeat sparkline (drawn by sparkline() in tools/cloudflare/src/live.js). */
+.system-beat { grid-area: beat; position: relative; block-size: 32px; }
+.spark-fill {
+  position: absolute; inset: 0;
+  background-image: radial-gradient(circle at 1px 1px, rgb(240 234 227 / 0.45) 0.8px, transparent 1.1px);
+  background-size: 3px 3px;
+}
+.system-beat svg { position: absolute; inset: 0; inline-size: 100%; block-size: 100%; overflow: visible; }
+.system-beat polyline { fill: none; stroke: var(--color-text); stroke-width: 1.25; stroke-linejoin: round; vector-effect: non-scaling-stroke; }
+.system-beat .spark-down { stroke: var(--term-down); stroke-width: 2; vector-effect: non-scaling-stroke; }
+.spark-now { position: absolute; inline-size: 6px; block-size: 6px; border-radius: 50%; background: var(--ember); translate: -50% -50%; }
+.spark-hits { position: absolute; inset: 0; display: flex; }
+.spark-hits span { flex: 1; }
 .system-ms { grid-area: ms; text-align: end; color: var(--color-text-muted); font-variant-numeric: tabular-nums; }
 .systems-foot {
   display: flex; justify-content: space-between; gap: 8px;
@@ -259,13 +292,14 @@ h2[data-part="title"] { margin: 0; }
 
 @media (max-width: 600px) {
   .sky { padding-inline: 16px; }
-  .moon { inline-size: 112px; block-size: 112px; }
+  .moon { inset-block-start: -18px; inset-inline-start: round(down, calc(100% - 162px), 6px); inline-size: 168px; block-size: 168px; }
   .banner { padding-block: 120px 40px; }
 }
 
 @media (prefers-reduced-motion: reduce) {
   .drift span, .glow, .flicker, .path::before, .path::after, .blink { animation: none; }
   /* Without motion the smoke rests on its first frame. */
-  .smoke-tile { animation: none; }
+  .smoke-tile::before, .smoke-tile::after { animation: none; }
+  .smoke-tile::after { display: none; }
   .odo-strip { animation: none; }
 }

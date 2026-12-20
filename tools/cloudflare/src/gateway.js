@@ -3,11 +3,13 @@
 // have no routes of their own, so this Worker and its workers.dev address answer the same paths.
 //
 // It also keeps the site's pulse in D1: every page view on any path is counted as a human or a bot, and a Cron
-// Trigger checks each system once a minute. /live/ serves both, as the homepage's framed panels and as JSON.
+// Trigger checks each system once a minute. /live/ serves both, as the homepage's framed panels and as JSON, and
+// draws tonight's moon.
 import routes from "../../../routes.json";
 import { bindingName } from "./binding.js";
 import { beat, pruneHeartbeats, systems } from "./heartbeats.js";
 import { systemsJson, systemsPanel, visitorsJson, visitorsPanel } from "./live.js";
+import { moonResponse } from "./moon.js";
 import { isPageView, pruneVisits, recordVisit } from "./visits.js";
 
 const live = {
@@ -15,6 +17,7 @@ const live = {
   "/live/systems.json": (request, env) => systemsJson(env),
   "/live/visitors": (request, env) => visitorsPanel(env, request),
   "/live/visitors.json": (request, env) => visitorsJson(env),
+  "/live/moon.svg": (request) => moonResponse(request),
 };
 
 // The homepage sizes the systems frame by its number of rows, which follows routes.json.

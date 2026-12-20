@@ -67,6 +67,34 @@ function respond(html) {
 
 /* Systems */
 
+// One system's last checks as a sparkline: a line of response times over a dot-dithered fill, the newest check as an
+// ember dot and failed checks as red ticks. Plain HTML, CSS and an SVG line, so it needs no JavaScript. Positions are
+// percentages of the row's beat area; the fill is clipped to the same shape, so its dots keep their pitch at any width.
+function sparkline(beats) {
+  const max = Math.max(50, ...beats.filter((b) => b?.up).map((b) => b.ms));
+  const x = (i) => ((i / (beats.length - 1)) * 100).toFixed(2);
+  const y = (b) => (b?.up ? 100 - Math.max(6, (b.ms / max) * 88) : 100).toFixed(2);
+  const fill = [`0% 100%`, ...beats.map((b, i) => `${x(i)}% ${y(b)}%`), `100% 100%`].join(",");
+  // The line breaks where a minute has no check and drops to the floor where a check failed.
+  const runs = [];
+  let run = [];
+  beats.forEach((b, i) => {
+    if (b) run.push(`${x(i)},${y(b)}`);
+    else if (run.length) (runs.push(run), (run = []));
+  });
+  if (run.length) runs.push(run);
+  const lines = runs.map((points) => `<polyline points="${points.join(" ")}"></polyline>`).join("");
+  const downs = beats
+    .map((b, i) => (b && !b.up ? `<line class="spark-down" x1="${x(i)}" y1="0" x2="${x(i)}" y2="100"></line>` : ""))
+    .join("");
+  const last = beats[beats.length - 1];
+  const now = last?.up ? `<span class="spark-now" style="inset-inline-start:100%;inset-block-start:${y(last)}%"></span>` : "";
+  const hits = beats
+    .map((b) => (b ? `<span title="${clock(b.time)} UTC · ${b.up ? `${b.ms} ms` : (b.status ?? "no answer")}"></span>` : "<span></span>"))
+    .join("");
+  return `<span class="system-beat" aria-hidden="true"><span class="spark-fill" style="clip-path:polygon(${fill})"></span><svg viewBox="0 0 100 100" preserveAspectRatio="none">${lines}${downs}</svg>${now}<span class="spark-hits">${hits}</span></span>`;
+}
+
 const SYSTEMS_PERIOD = 60;
 const VISITORS_PERIOD = 30;
 
@@ -82,19 +110,10 @@ export async function systemsPanel(env, request, now = Date.now()) {
     if (state === "wait") waiting += 1;
     const label = { ok: "[ OK ]", down: "[DOWN]", wait: "[WAIT]" }[state];
     const ms = state === "ok" ? `${last.ms} ms` : state === "down" ? "— ms" : "… ms";
-    const max = Math.max(50, ...beats.filter((b) => b?.up).map((b) => b.ms));
-    const bars = beats
-      .map((b) => {
-        if (!b) return "<span></span>";
-        if (!b.up) return `<span class="beat-down" style="block-size:100%" title="${clock(b.time)} UTC · ${b.status ?? "no answer"}"></span>`;
-        const height = Math.max(6, Math.round((b.ms / max) * 100));
-        return `<span style="block-size:${height}%" title="${clock(b.time)} UTC · ${b.ms} ms"></span>`;
-      })
-      .join("");
-    return `<li class="system" data-state="${state}"><span class="system-state">${label}</span><a class="system-path" href="${escape(path)}">${escape(path)}</a><span class="system-beat" aria-hidden="true">${bars}</span><span class="system-ms">${ms}</span></li>`;
+    const beat = sparkline(beats);
+    return `<li class="system" data-state="${state}"><span class="system-state">${label}</span><a class="system-path" href="${escape(path)}">${escape(path)}</a>${beat}<span class="system-ms">${ms}</span></li>`;
   });
   const summary = down ? { state: "down", text: `[ ${down} DOWN ]` } : waiting ? { state: "wait", text: "[ WAITING ]" } : { state: "ok", text: "[ ALL OK ]" };
-  const years = new Date(now).getUTCFullYear() - 2021;
   return respond(
     page(
       "~/systems",
@@ -107,7 +126,7 @@ export async function systemsPanel(env, request, now = Date.now()) {
   </div>
   <div data-scope="panel" data-part="body">
     <ul class="systems">${rows.join("")}</ul>
-    <div class="systems-foot"><span>uptime since graduation: <b>${years}y</b></span><span>checked every minute</span></div>
+    <div class="systems-foot"><span>checked every minute</span></div>
   </div>
 </section>`,
     ),
