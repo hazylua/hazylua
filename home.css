@@ -182,17 +182,13 @@ h2[data-part="title"] { margin: 0; }
 .odo-human { color: var(--ember); }
 .odo-digit { display: inline-block; block-size: 1em; overflow: hidden; }
 .odo-strip { display: flex; flex-direction: column; transition: transform 0.5s cubic-bezier(0.2, 0.8, 0.2, 1); }
-.share { display: flex; block-size: 12px; gap: 2px; }
-.share-human { background-color: var(--ember); transition: inline-size 0.5s ease; }
-.share-bot { flex: 1; background-color: var(--color-palette-neutral-30); }
-.tally { display: grid; grid-template-columns: repeat(20, minmax(0, 1fr)); gap: 2px; }
-.tally span { aspect-ratio: 1; background: var(--color-palette-neutral-30); }
-.tally span.human { background: var(--ember); }
-.tally span.new { animation: push 0.45s cubic-bezier(0.2, 0.8, 0.2, 1); }
-@keyframes push { from { transform: scale(0); opacity: 0; } }
-.tally-key { display: flex; gap: 16px; font-family: var(--font-mono); font-size: 12px; }
-.key-human { color: var(--ember); }
-.key-bot { color: var(--color-text-muted); }
+/* Heat strips: one cell per minute over the last hour, brighter where more visitors came in. */
+.heat { display: flex; flex-direction: column; gap: 3px; }
+.heat-row { display: grid; grid-template-columns: repeat(60, minmax(0, 1fr)); gap: 1px; }
+.heat-row span { block-size: 10px; opacity: 0.08; transition: opacity 0.4s ease; }
+.heat-human span { background: var(--ember); }
+.heat-bot span { background: var(--color-palette-neutral-variant-70); }
+.heat-key { display: flex; justify-content: space-between; font-family: var(--font-mono); font-size: 11px; color: var(--color-text-muted); }
 .last-bot, .sample { margin: 0; font-size: 13px; line-height: 1.5; color: var(--color-text-muted); }
 .last-bot code { font-family: var(--font-mono); color: var(--color-text); }
 .sample { font-size: 12px; }
@@ -210,6 +206,6 @@ h2[data-part="title"] { margin: 0; }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .drift span, .glow, .flicker, .path::before, .path::after, .haze, .blink, .tally span.new { animation: none; }
-  .odo-strip, .share-human, .system-beat span { transition: none; }
+  .drift span, .glow, .flicker, .path::before, .path::after, .haze, .blink { animation: none; }
+  .odo-strip, .heat-row span, .system-beat span { transition: none; }
 }
