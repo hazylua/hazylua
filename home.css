@@ -105,18 +105,28 @@ a:hover { color: var(--ember); }
 .card { background: var(--card); }
 h2[data-part="title"] { margin: 0; }
 
+/* Main cards are headed like the wordmark, ~/about and ~/systems, on a strip darker than the card. */
+.card-head {
+  align-items: center;
+  padding: 14px 16px;
+  margin-block-end: 16px;
+  background: var(--color-bg);
+  border-block-end: 1px solid var(--color-border);
+}
+.card-title {
+  margin: 0;
+  font-family: var(--font-brand);
+  font-weight: 500;
+  font-size: 26px;
+  line-height: 1;
+  letter-spacing: -0.03em;
+  color: var(--color-text);
+}
+.card-scheme { color: var(--color-brand-haze); }
+
 /* About */
 .about { display: flex; flex-direction: column; gap: 16px; }
 .about p { margin: 0; font-size: 16px; line-height: 1.6; max-inline-size: 62ch; }
-.home-title {
-  margin: 0 0 4px;
-  font-family: var(--font-display);
-  font-weight: 400;
-  font-size: 36px;
-  line-height: 1.1;
-  letter-spacing: -0.02em;
-  color: var(--color-palette-neutral-variant-56);
-}
 .facts { margin: 8px 0 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 10px; max-inline-size: 70ch; }
 .facts li { position: relative; padding-inline-start: 22px; font-size: 15px; line-height: 1.55; color: var(--color-text-muted); }
 .facts li::before { content: "›"; position: absolute; inset-inline-start: 4px; color: var(--ember); font-family: var(--font-mono); }
@@ -132,6 +142,7 @@ h2[data-part="title"] { margin: 0; }
   padding: 10px 0;
   border-block-start: 1px solid var(--color-border);
 }
+.system:first-child { border-block-start: 0; padding-block-start: 0; }
 .system-state { grid-area: state; color: var(--color-success); }
 .system[data-state="down"] .system-state { color: var(--color-danger); }
 .system[data-state="wait"] .system-state { color: var(--color-warning); }

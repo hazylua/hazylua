@@ -33,9 +33,11 @@
 
     <div class="columns">
       <main class="main">
-        <section id="about" data-scope="panel" data-part="container" class="card">
+        <section id="about" data-scope="panel" data-part="container" class="card" aria-labelledby="about-title">
+          <div data-scope="panel" data-part="head" class="card-head">
+            <h1 class="card-title" id="about-title"><span class="card-scheme">~/</span>about</h1>
+          </div>
           <div data-scope="panel" data-part="body" class="about">
-            <h1 class="home-title">~/home</h1>
             <p>Hey there, I'm hazylua and this is my corner!</p>
             <p>I'm a programmer and I love a lot about computers. They're my home at the end of the day.</p>
             <p>You can read some things about me below. Hope you like it here!</p>
@@ -49,8 +51,8 @@
         </section>
 
         <section id="systems" data-scope="panel" data-part="container" class="card" aria-labelledby="systems-title">
-          <div data-scope="panel" data-part="head">
-            <div data-scope="panel" data-part="heading"><h2 data-scope="panel" data-part="title" id="systems-title">Systems</h2></div>
+          <div data-scope="panel" data-part="head" class="card-head">
+            <h2 class="card-title" id="systems-title"><span class="card-scheme">~/</span>systems</h2>
             <div data-scope="panel" data-part="actions">
               <div data-scope="chip" data-part="container" data-tone="success" id="systems-chip"><span data-scope="chip" data-part="label" id="systems-summary">Checking</span></div>
             </div>
