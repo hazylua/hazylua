@@ -1,5 +1,5 @@
 /* The profile page's own look, on top of SELF Web (linked before this file, so these unlayered rules win).
-   Decoration (dither, moon, mists) sits on layers behind the content and never moves what the reader is reading. */
+   Decoration (dither, moon, smoke) sits on layers behind the content and never moves what the reader is reading. */
 
 :root {
   --ember: var(--color-palette-brand-55);
@@ -24,61 +24,38 @@ a:hover { color: var(--ember); }
   background-image: radial-gradient(circle at 1px 1px, var(--dot) 1px, transparent 1.3px);
   background-size: 6px 6px;
 }
-/* The page's own ground stays fixed to the viewport, so the mists below light up exactly the same dots. */
-body.dots { background-attachment: fixed; }
-
-/* Mists: each is a layer of brighter dots on the page's 6 px grid, seen only through a soft moving mask. The dots
-   never move; the mask does, so a mist seems to light up the grid as it passes. Where mists overlap, their layers
-   add up and the dots glow brighter. Each mist drifts across, wanders up and down, swells and fades on its own
-   clock; the clocks are primes and the keyframes uneven, so the mists rarely look the same twice. */
-@property --mist-x { syntax: "<length-percentage>"; inherits: false; initial-value: 0px; }
-@property --mist-y { syntax: "<length-percentage>"; inherits: false; initial-value: 0px; }
-@property --mist-w { syntax: "<length-percentage>"; inherits: false; initial-value: 50vw; }
-@property --mist-h { syntax: "<length-percentage>"; inherits: false; initial-value: 30vh; }
-.mists { position: fixed; inset: 0; pointer-events: none; z-index: 0; }
-.mist {
-  --w: 60vw;
-  --h: 36vh;
-  --y: 20vh;
-  position: absolute;
+/* Smoke: three big clouds that drift through the grid by lighting its dots, made ahead of time by
+   tools/smoke/gen.py. smoke.webp holds 144 frames (12 x 12) of 240 x 152 cells, one pixel per dot; it is scaled 6x
+   so each pixel covers one dot, masked down to the dot itself, and stepped through with steps(), so it needs no
+   JavaScript. The frames loop and tile seamlessly, so four tiles cover screens wider or taller than one frame. */
+.smoke {
+  --frame-w: 1440px;
+  --frame-h: 912px;
+  --loop: 108s;
+  position: fixed;
   inset: 0;
-  background-image: radial-gradient(circle at 1px 1px, rgb(240 234 227 / 0.5) 1px, transparent 1.3px);
-  background-size: 6px 6px;
-  background-attachment: fixed;
-  -webkit-mask-image: radial-gradient(closest-side, #000, rgb(0 0 0 / 0.6) 40%, transparent);
-  mask-image: radial-gradient(closest-side, #000, rgb(0 0 0 / 0.6) 40%, transparent);
-  -webkit-mask-repeat: no-repeat;
-  mask-repeat: no-repeat;
-  -webkit-mask-position: var(--mist-x) var(--mist-y);
-  mask-position: var(--mist-x) var(--mist-y);
-  -webkit-mask-size: var(--mist-w) var(--mist-h);
-  mask-size: var(--mist-w) var(--mist-h);
+  overflow: hidden;
+  pointer-events: none;
+  z-index: 0;
+  display: grid;
+  grid-template-columns: repeat(2, var(--frame-w));
+  grid-auto-rows: var(--frame-h);
+}
+.smoke-tile {
+  background-image: url(smoke.webp);
+  background-size: calc(12 * var(--frame-w)) calc(12 * var(--frame-h));
+  background-repeat: no-repeat;
+  image-rendering: pixelated;
+  -webkit-mask-image: radial-gradient(circle at 1px 1px, #000 1px, transparent 1.3px);
+  mask-image: radial-gradient(circle at 1px 1px, #000 1px, transparent 1.3px);
+  -webkit-mask-size: 6px 6px;
+  mask-size: 6px 6px;
   animation:
-    mist-drift var(--drift, 131s) linear infinite,
-    mist-wander var(--wander, 37s) ease-in-out infinite alternate,
-    mist-swell var(--swell, 29s) ease-in-out infinite alternate,
-    mist-fade var(--fade, 23s) ease-in-out infinite alternate;
+    smoke-col calc(var(--loop) / 12) steps(12) infinite,
+    smoke-row var(--loop) steps(12) infinite;
 }
-.mist-1 { --w: 70vw; --h: 44vh; --y: 4vh; --drift: 131s; --wander: 37s; --swell: 29s; --fade: 23s; animation-delay: -40s, -5s, -11s, -3s; }
-.mist-2 { --w: 42vw; --h: 30vh; --y: 30vh; --drift: 167s; --wander: 41s; --swell: 31s; --fade: 19s; animation-direction: reverse, alternate, alternate-reverse, alternate; animation-delay: -90s, -17s, -2s, -13s; }
-.mist-3 { --w: 85vw; --h: 52vh; --y: 55vh; --drift: 149s; --wander: 43s; --swell: 37s; --fade: 29s; animation-delay: -12s, -29s, -21s, -7s; }
-.mist-4 { --w: 34vw; --h: 24vh; --y: 80vh; --drift: 113s; --wander: 31s; --swell: 23s; --fade: 17s; animation-direction: reverse, alternate-reverse, alternate, alternate-reverse; animation-delay: -61s, -8s, -14s, -5s; }
-.mist-5 { --w: 52vw; --h: 34vh; --y: 18vh; --drift: 191s; --wander: 47s; --swell: 41s; --fade: 31s; animation-delay: -150s, -33s, -9s, -19s; }
-@keyframes mist-drift { from { --mist-x: calc(-1 * var(--w)); } to { --mist-x: 100vw; } }
-@keyframes mist-wander {
-  0% { --mist-y: var(--y); }
-  23% { --mist-y: calc(var(--y) - 7vh); }
-  51% { --mist-y: calc(var(--y) + 4vh); }
-  78% { --mist-y: calc(var(--y) - 2vh); }
-  100% { --mist-y: calc(var(--y) + 8vh); }
-}
-@keyframes mist-swell {
-  0% { --mist-w: var(--w); --mist-h: var(--h); }
-  31% { --mist-w: calc(var(--w) * 1.25); --mist-h: calc(var(--h) * 0.8); }
-  64% { --mist-w: calc(var(--w) * 0.75); --mist-h: calc(var(--h) * 1.2); }
-  100% { --mist-w: calc(var(--w) * 1.1); --mist-h: calc(var(--h) * 0.9); }
-}
-@keyframes mist-fade { 0% { opacity: 1; } 37% { opacity: 0.45; } 71% { opacity: 0.85; } 100% { opacity: 0.6; } }
+@keyframes smoke-col { from { background-position-x: 0; } to { background-position-x: calc(-12 * var(--frame-w)); } }
+@keyframes smoke-row { from { background-position-y: 0; } to { background-position-y: calc(-12 * var(--frame-h)); } }
 
 
 .mono { font-family: var(--font-mono); }
@@ -250,8 +227,7 @@ h2[data-part="title"] { margin: 0; }
 
 @media (prefers-reduced-motion: reduce) {
   .drift span, .glow, .flicker, .path::before, .path::after, .blink { animation: none; }
-  /* Without motion the mists rest in place as still patches of light. */
-  .mist { animation: none; --mist-x: 10vw; --mist-y: var(--y); --mist-w: var(--w); --mist-h: var(--h); }
-  .mist-2, .mist-4 { --mist-x: 60vw; }
+  /* Without motion the smoke rests on its first frame. */
+  .smoke-tile { animation: none; }
   .odo-strip, .heat-row span, .system-beat span { transition: none; }
 }
