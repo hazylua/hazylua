@@ -8,7 +8,7 @@
 import routes from "../../../routes.json";
 import { bindingName } from "./binding.js";
 import { beat, pruneHeartbeats, systems } from "./heartbeats.js";
-import { systemsJson, systemsPanel, visitorsJson, visitorsPanel } from "./live.js";
+import { homeCss, systemsJson, systemsPanel, visitorsJson, visitorsPanel } from "./live.js";
 import { moonResponse } from "./moon.js";
 import { isPageView, pruneVisits, recordVisit } from "./visits.js";
 
@@ -20,9 +20,15 @@ const live = {
   "/live/moon.svg": (request) => moonResponse(request),
 };
 
-// The homepage sizes the systems frame by its number of rows, which follows routes.json.
-const sizeSystemsFrame = (response) =>
+// The homepage sizes the systems frame by its number of rows, which follows routes.json, and links home.css by its
+// hash, the same URL the framed panels use, so the browser fetches it once and keeps it.
+const rewriteHomepage = (response, env) =>
   new HTMLRewriter()
+    .on('link[href="home.css"]', {
+      element(element) {
+        element.setAttribute("href", homeCss(env));
+      },
+    })
     .on("iframe.live-systems", {
       element(element) {
         element.setAttribute("style", `--rows: ${systems.length}`);
@@ -47,7 +53,12 @@ export default {
     }
 
     const response = await env.ASSETS.fetch(request);
-    if (url.pathname === "/" && response.headers.get("content-type")?.startsWith("text/html")) return sizeSystemsFrame(response);
+    if (url.pathname === "/" && response.headers.get("content-type")?.startsWith("text/html")) return rewriteHomepage(response, env);
+    if (url.pathname === "/home.css" && env.HOME_CSS_HASH && url.searchParams.get("v") === env.HOME_CSS_HASH && response.ok) {
+      const cached = new Response(response.body, response);
+      cached.headers.set("cache-control", "public, max-age=31536000, immutable");
+      return cached;
+    }
     return response;
   },
 

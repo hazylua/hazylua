@@ -5,6 +5,7 @@
 // routes.json, at the repository's root, is the whole path map: a repository name, which is also its path, and the
 // deployment that serves it. It holds nothing host-specific, so another host (a reverse proxy on a server) can read the
 // same file. Adding a repository to the site is one line there, once its Worker exists.
+import { createHash } from "node:crypto";
 import { cpSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -46,6 +47,9 @@ const config = {
   ],
   // Heartbeats: every system is checked once a minute.
   triggers: { crons: ["* * * * *"] },
+  // The live panels reload every few seconds, and a stylesheet the browser has to revalidate blanks them meanwhile.
+  // Linking home.css by its hash lets the gateway serve it as immutable.
+  vars: { HOME_CSS_HASH: createHash("sha256").update(readFileSync(join(repo, "home.css"))).digest("hex").slice(0, 12) },
   services: Object.entries(routes).map(([repository, deployment]) => ({ binding: bindingName(repository), service: deployment })),
 };
 writeFileSync(join(here, "wrangler.json"), `${JSON.stringify(config, null, 2)}\n`);
