@@ -6,14 +6,7 @@
 
   /* Systems: each path on the site, pinged from the reader's browser. The beat is the last 24 response times. */
 
-  const systems = [
-    { path: "/", note: "this page and the gateway" },
-    { path: "/designs/", note: "design systems and tools" },
-    { path: "/agents/", note: "instructions for coding agents" },
-    { path: "/finances/", note: "my ledger, behind a sign-in" },
-    { path: "/violentmonkey-scripts/", note: "userscripts" },
-    { path: "/logs/", note: "browsing logger" },
-  ];
+  const systems = ["/", "/designs/", "/agents/", "/finances/", "/violentmonkey-scripts/", "/logs/"].map((path) => ({ path }));
   const BEATS = 24;
   const list = $("systems-list");
 
@@ -21,11 +14,10 @@
     const row = document.createElement("li");
     row.className = "system";
     row.dataset.state = "wait";
-    row.innerHTML = '<span class="system-state">[WAIT]</span><a class="system-path"></a><span class="system-note"></span>'
+    row.innerHTML = '<span class="system-state">[WAIT]</span><a class="system-path"></a>'
       + '<span class="system-beat" aria-hidden="true"></span><span class="system-ms">… ms</span>';
     row.querySelector(".system-path").href = system.path;
     row.querySelector(".system-path").textContent = system.path;
-    row.querySelector(".system-note").textContent = system.note;
     const beat = row.querySelector(".system-beat");
     for (let i = 0; i < BEATS; i++) beat.append(document.createElement("span"));
     list.append(row);
