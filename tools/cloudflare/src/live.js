@@ -12,7 +12,7 @@
 // Both stylesheets are cached for good (SELF Web's versioned folder, and home.css linked as /home.css?v=<its hash>,
 // which the gateway serves as immutable), so a reopened panel paints at once.
 import { readHeartbeats } from "./heartbeats.js";
-import { isHuman, readVisits } from "./visits.js";
+import { isHuman, readVisitors, readVisits } from "./visits.js";
 import { cachedRead } from "./cache.js";
 
 const SELF_WEB = "/designs/systems/self/impl/html-css-js/30.0.0";
@@ -30,6 +30,8 @@ const heartbeats = (request, env, beats, now) =>
   cachedRead(origin(request), `heartbeats-${beats}`, SYSTEMS_CACHE_SECONDS, () => readHeartbeats(env.DB, beats), now);
 const visits = (request, env, now) =>
   cachedRead(origin(request), "visits", VISITS_CACHE_SECONDS, () => readVisits(env.DB, now, MINUTES), now);
+const visitors = (request, env, now) =>
+  cachedRead(origin(request), "visitors", VISITS_CACHE_SECONDS, () => readVisitors(env.DB, now, MINUTES), now);
 
 const escape = (text) =>
   String(text).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
@@ -242,54 +244,127 @@ function heatRow(perMinute, kind, noun) {
     .join("");
 }
 
-function visitorsCard(counts, request, index, from) {
+const day = (ms) => new Date(ms).toISOString().slice(0, 10);
+const plural = (n, noun) => `${n.toLocaleString("en")} ${noun}${n === 1 ? "" : "s"}`;
+
+// One counter card: humans and bots over the last 24 hours as rolling digits, the last hour as heat strips, and a few
+// one-line notes. `name` keys its ids; `from` is the previous card's numbers.
+function counterCard({ name, title, description, counts, noun, heatLabel, notes }, index, from) {
   const { humans, bots } = counts.day;
   const digits = Math.max(5, String(humans).length, String(bots).length);
-  const you = isHuman(request) ? "You look human." : "You look like a bot.";
-  const lastBot = counts.lastBot ? `Last bot in: <code>${escape(counts.lastBot)}</code>` : "No bots in yet.";
-  const since = counts.total.since
-    ? `<span title="Counting since ${new Date(counts.total.since).toISOString().slice(0, 10)}">All time: ${counts.total.humans.toLocaleString("en")} humans, ${counts.total.bots.toLocaleString("en")} bots</span>`
-    : "Nobody counted yet.";
-  return `<section data-scope="panel" data-part="container" class="card" aria-labelledby="visitors-title-${index}">
+  return `<section data-scope="panel" data-part="container" class="card" aria-labelledby="${name}-title-${index}">
   <div data-scope="panel" data-part="head">
-    <div data-scope="panel" data-part="heading"><h2 data-scope="panel" data-part="title" id="visitors-title-${index}">Visitors</h2><span data-scope="panel" data-part="description">Every page on hazylua.dev, last 24 h</span></div>
+    <div data-scope="panel" data-part="heading"><h2 data-scope="panel" data-part="title" id="${name}-title-${index}">${title}</h2><span data-scope="panel" data-part="description">${description}</span></div>
   </div>
   <div data-scope="panel" data-part="body" class="visitors">
     <div class="counts">
       <div class="count"><span class="count-label">Humans</span>${odometer(humans, from?.humans ?? humans, digits, "odo odo-human")}</div>
       <div class="count"><span class="count-label">Bots</span>${odometer(bots, from?.bots ?? bots, digits, "odo")}</div>
     </div>
-    <div class="heat" role="img" aria-label="Visitors per minute over the last hour, humans on top, bots below">
-      <div class="heat-row heat-human">${heatRow(counts.perMinute, "humans", "human")}</div>
-      <div class="heat-row heat-bot">${heatRow(counts.perMinute, "bots", "bot")}</div>
+    <div class="heat" role="img" aria-label="${heatLabel}, humans on top, bots below">
+      <div class="heat-row heat-human">${heatRow(counts.perMinute, "humans", `human ${noun}`)}</div>
+      <div class="heat-row heat-bot">${heatRow(counts.perMinute, "bots", `bot ${noun}`)}</div>
     </div>
     <div class="heat-key"><span>1 h ago</span><span>per minute</span><span>now</span></div>
     <div class="notes">
-      <p class="last-bot"><span class="blink">●</span> ${you}</p>
-      <p class="last-bot">${lastBot}</p>
-      <p class="since">${since}</p>
+      ${notes.map(([className, html]) => `<p class="${className}">${html}</p>`).join("\n      ")}
     </div>
   </div>
 </section>`;
 }
 
+// Unique visitors: each person (or bot) once a day, however many pages they open.
+function visitorsCard(counts, request, index, from) {
+  const you = isHuman(request) ? "You look human." : "You look like a bot.";
+  const yesterday = counts.yesterday
+    ? `Yesterday: ${plural(counts.yesterday.humans, "human")}, ${plural(counts.yesterday.bots, "bot")}`
+    : counts.since
+      ? `Counting since ${day(counts.since)}`
+      : "Nobody counted yet.";
+  return counterCard(
+    {
+      name: "visitors",
+      title: "Visitors",
+      description: "Unique, across hazylua.dev, last 24 h",
+      counts,
+      noun: "newcomer",
+      heatLabel: "New visitors per minute over the last hour",
+      notes: [
+        ["last-bot", `<span class="blink">●</span> ${you}`],
+        ["last-bot", yesterday],
+        ["since", "Each counted once a day. No IPs kept."],
+      ],
+    },
+    index,
+    from,
+  );
+}
+
+// Hits: every page view, as the Visitors card counted them before it counted people.
+function hitsCard(counts, index, from) {
+  const lastBot = counts.lastBot ? `Last bot in: <code>${escape(counts.lastBot)}</code>` : "No bots in yet.";
+  const since = counts.total.since
+    ? `<span title="Counting since ${day(counts.total.since)}">All time: ${plural(counts.total.humans, "human hit")}, ${plural(counts.total.bots, "bot hit")}</span>`
+    : "Nothing counted yet.";
+  return counterCard(
+    {
+      name: "hits",
+      title: "Hits",
+      description: "Every page view, last 24 h",
+      counts,
+      noun: "hit",
+      heatLabel: "Page views per minute over the last hour",
+      notes: [
+        ["last-bot", lastBot],
+        ["since", since],
+      ],
+    },
+    index,
+    from,
+  );
+}
+
 // Each card rolls its digits from the numbers on the card before it.
 export function visitorsPanel(env, request, now = Date.now()) {
   return panel(env, request, "Visitors", VISITORS_PERIOD, VISITORS_OFFSET, async (at, index, from) => {
-    const counts = await visits(request, env, at);
+    const counts = await visitors(request, env, at);
     return { html: visitorsCard(counts, request, index, from), state: counts.day };
   }, now);
 }
 
+export function hitsPanel(env, request, now = Date.now()) {
+  return panel(env, request, "Hits", VISITORS_PERIOD, VISITORS_OFFSET, async (at, index, from) => {
+    const counts = await visits(request, env, at);
+    return { html: hitsCard(counts, index, from), state: counts.day };
+  }, now);
+}
+
+const perMinuteJson = (perMinute) =>
+  perMinute.map((m) => ({ time: new Date(m.minute * 60_000).toISOString(), humans: m.humans, bots: m.bots }));
+const JSON_HEADERS = { "cache-control": "no-store", "access-control-allow-origin": "*" };
+
 export async function visitorsJson(env, request, now = Date.now()) {
+  const counts = await visitors(request, env, now);
+  return Response.json(
+    {
+      last24h: counts.day,
+      yesterday: counts.yesterday,
+      since: counts.since ? new Date(counts.since).toISOString() : null,
+      newPerMinute: perMinuteJson(counts.perMinute),
+    },
+    { headers: JSON_HEADERS },
+  );
+}
+
+export async function hitsJson(env, request, now = Date.now()) {
   const counts = await visits(request, env, now);
   return Response.json(
     {
       last24h: counts.day,
       total: { ...counts.total, since: counts.total.since ? new Date(counts.total.since).toISOString() : null },
-      perMinute: counts.perMinute.map((m) => ({ time: new Date(m.minute * 60_000).toISOString(), humans: m.humans, bots: m.bots })),
+      perMinute: perMinuteJson(counts.perMinute),
       lastBot: counts.lastBot,
     },
-    { headers: { "cache-control": "no-store", "access-control-allow-origin": "*" } },
+    { headers: JSON_HEADERS },
   );
 }

@@ -82,16 +82,17 @@ a:hover { color: var(--ember); }
 .mono { font-family: var(--font-mono); }
 .muted { color: var(--color-text-muted); }
 
-/* The moon sits in the window's top-right corner as part of the ground: fixed like the ground's dots, and placed on
-   whole multiples of their 6 px pitch so its dots land on theirs. Pulled up into the corner so the disk clears the
-   banner's links. */
+/* The moon peeks in at the window's top-right corner, cut off by both edges, as part of the ground: fixed like the
+   ground's dots, placed on whole multiples of their 6 px pitch so its dots land on theirs, and under the smoke, which
+   drifts over it. Its disk spans the middle 80% of the drawing (389 px of 486), centred about 63 px in from the right
+   edge and 27 px down, so about 41% of it is in sight. */
 .moon {
   position: fixed;
   z-index: 0;
-  inset-block-start: -24px;
-  inset-inline-start: round(down, calc(100% - 234px), 6px);
-  inline-size: 240px;
-  block-size: 240px;
+  inset-block-start: -216px;
+  inset-inline-start: round(down, calc(100% - 306px), 6px);
+  inline-size: 486px;
+  block-size: 486px;
   pointer-events: none;
 }
 .sky { position: relative; z-index: 1; overflow: hidden; padding: 0 24px 64px; }
@@ -154,12 +155,14 @@ a:hover { color: var(--ember); }
 .live-frame { display: block; inline-size: 100%; border: 0; color-scheme: dark; background: transparent; }
 .live-systems { --rows: 6; block-size: calc(var(--systems-chrome) + var(--rows) * var(--system-row) - var(--system-first-trim)); }
 .live-visitors { block-size: var(--visitors-height); }
+.live-hits { block-size: var(--hits-height); }
 :root {
   /* Measured from the cards: head, padding and footer, then one row (the first has no top padding). */
   --systems-chrome: 137px;
   --system-row: 53px;
   --system-first-trim: 11px;
   --visitors-height: 291px;
+  --hits-height: 269px;
 }
 @container (max-width: 640px) {
   /* Rows take two lines (the bar under the path); the one-line footer keeps the desktop chrome. */
@@ -291,7 +294,8 @@ h2[data-part="title"] { margin: 0; }
 
 @media (max-width: 600px) {
   .sky { padding-inline: 16px; }
-  .moon { inset-block-start: -18px; inset-inline-start: round(down, calc(100% - 162px), 6px); inline-size: 168px; block-size: 168px; }
+  /* The same corner at 70%: 57 cells, a 274 px disk centred about 44 px in from the right and 21 px down. */
+  .moon { inset-block-start: -150px; inset-inline-start: round(down, calc(100% - 215px), 6px); inline-size: 342px; block-size: 342px; }
   .banner { padding-block: 120px 40px; }
 }
 
