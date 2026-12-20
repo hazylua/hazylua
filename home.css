@@ -123,6 +123,21 @@ h2[data-part="title"] { margin: 0; }
   color: var(--color-text);
 }
 .card-scheme { color: var(--color-brand-haze); }
+/* A terminal-style status block: solid, square, mono capitals. It keeps the width of its longest text. */
+.status-badge {
+  min-inline-size: 9ch;
+  padding: 5px 8px;
+  font-family: var(--font-mono);
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 1;
+  letter-spacing: 0.04em;
+  text-align: center;
+  color: #e3f6e6;
+  background: var(--color-palette-success-40);
+}
+.status-badge[data-state="down"] { background: var(--color-palette-danger-38); color: #ffe9ea; }
+.status-badge[data-state="wait"] { background: var(--color-palette-warning-40); color: #fff1dc; }
 
 /* About */
 .about { display: flex; flex-direction: column; gap: 16px; }

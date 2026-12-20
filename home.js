@@ -54,8 +54,8 @@
   async function pingAll() {
     const results = await Promise.all(systems.map(ping));
     const down = results.filter((up) => !up).length;
-    $("systems-summary").textContent = down ? `${down} down` : "All OK";
-    $("systems-chip").dataset.tone = down ? "danger" : "success";
+    $("systems-summary").textContent = down ? `${down} DOWN` : "ALL OK";
+    $("systems-summary").dataset.state = down ? "down" : "ok";
   }
   pingAll();
   setInterval(pingAll, 5000);
