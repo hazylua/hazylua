@@ -1,5 +1,5 @@
 /* The profile page's own look, on top of SELF Web (linked before this file, so these unlayered rules win).
-   Decoration (dither, moon, haze) sits on layers behind the content and never moves what the reader is reading. */
+   Decoration (dither, moon, smoke) sits on layers behind the content and never moves what the reader is reading. */
 
 :root {
   --ember: var(--color-palette-brand-55);
@@ -24,12 +24,45 @@ a:hover { color: var(--ember); }
   background-image: radial-gradient(circle at 1px 1px, var(--dot) 1px, transparent 1.3px);
   background-size: 6px 6px;
 }
+/* Smoke: three big clouds that drift through the grid by lighting its dots, made ahead of time by
+   tools/smoke/gen.py. smoke.webp holds 144 frames (12 x 12) of 240 x 152 cells, one pixel per dot; it is scaled 6x
+   so each pixel covers one dot, masked down to the dot itself, and stepped through with steps(), so it needs no
+   JavaScript. The frames loop and tile seamlessly, so four tiles cover screens wider or taller than one frame. */
+.smoke {
+  --frame-w: 1440px;
+  --frame-h: 912px;
+  --loop: 108s;
+  position: fixed;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+  z-index: 0;
+  display: grid;
+  grid-template-columns: repeat(2, var(--frame-w));
+  grid-auto-rows: var(--frame-h);
+}
+.smoke-tile {
+  background-image: url(smoke.webp);
+  background-size: calc(12 * var(--frame-w)) calc(12 * var(--frame-h));
+  background-repeat: no-repeat;
+  image-rendering: pixelated;
+  -webkit-mask-image: radial-gradient(circle at 1px 1px, #000 1px, transparent 1.3px);
+  mask-image: radial-gradient(circle at 1px 1px, #000 1px, transparent 1.3px);
+  -webkit-mask-size: 6px 6px;
+  mask-size: 6px 6px;
+  animation:
+    smoke-col calc(var(--loop) / 12) steps(12) infinite,
+    smoke-row var(--loop) steps(12) infinite;
+}
+@keyframes smoke-col { from { background-position-x: 0; } to { background-position-x: calc(-12 * var(--frame-w)); } }
+@keyframes smoke-row { from { background-position-y: 0; } to { background-position-y: calc(-12 * var(--frame-h)); } }
+
 
 .mono { font-family: var(--font-mono); }
 .muted { color: var(--color-text-muted); }
 
-/* Sky: the moon and two haze bands drift behind the banner. */
-.sky { position: relative; overflow: hidden; padding: 0 24px 64px; }
+/* Sky: the moon behind the banner. */
+.sky { position: relative; z-index: 1; overflow: hidden; padding: 0 24px 64px; }
 .moon {
   position: absolute;
   inset-block-start: 12px;
@@ -38,19 +71,6 @@ a:hover { color: var(--ember); }
   block-size: 160px;
   image-rendering: pixelated;
 }
-.haze {
-  position: absolute;
-  inset-inline: 0;
-  inset-block-start: 150px;
-  block-size: 96px;
-  opacity: 0.5;
-  background: url("haze.png") 0 0 / 640px 96px repeat-x;
-  image-rendering: pixelated;
-  pointer-events: none;
-  animation: drift 90s linear infinite;
-}
-.haze-far { inset-block-start: 236px; opacity: 0.3; animation-duration: 140s; animation-direction: reverse; }
-@keyframes drift { to { background-position-x: 640px; } }
 
 .page { position: relative; max-inline-size: 1120px; margin: 0 auto; display: flex; flex-direction: column; gap: 24px; }
 
@@ -182,17 +202,13 @@ h2[data-part="title"] { margin: 0; }
 .odo-human { color: var(--ember); }
 .odo-digit { display: inline-block; block-size: 1em; overflow: hidden; }
 .odo-strip { display: flex; flex-direction: column; transition: transform 0.5s cubic-bezier(0.2, 0.8, 0.2, 1); }
-.share { display: flex; block-size: 12px; gap: 2px; }
-.share-human { background-color: var(--ember); transition: inline-size 0.5s ease; }
-.share-bot { flex: 1; background-color: var(--color-palette-neutral-30); }
-.tally { display: grid; grid-template-columns: repeat(20, minmax(0, 1fr)); gap: 2px; }
-.tally span { aspect-ratio: 1; background: var(--color-palette-neutral-30); }
-.tally span.human { background: var(--ember); }
-.tally span.new { animation: push 0.45s cubic-bezier(0.2, 0.8, 0.2, 1); }
-@keyframes push { from { transform: scale(0); opacity: 0; } }
-.tally-key { display: flex; gap: 16px; font-family: var(--font-mono); font-size: 12px; }
-.key-human { color: var(--ember); }
-.key-bot { color: var(--color-text-muted); }
+/* Heat strips: one cell per minute over the last hour, brighter where more visitors came in. */
+.heat { display: flex; flex-direction: column; gap: 3px; }
+.heat-row { display: grid; grid-template-columns: repeat(60, minmax(0, 1fr)); gap: 1px; }
+.heat-row span { block-size: 10px; opacity: 0.08; transition: opacity 0.4s ease; }
+.heat-human span { background: var(--ember); }
+.heat-bot span { background: var(--color-palette-neutral-variant-70); }
+.heat-key { display: flex; justify-content: space-between; font-family: var(--font-mono); font-size: 11px; color: var(--color-text-muted); }
 .last-bot, .sample { margin: 0; font-size: 13px; line-height: 1.5; color: var(--color-text-muted); }
 .last-bot code { font-family: var(--font-mono); color: var(--color-text); }
 .sample { font-size: 12px; }
@@ -210,6 +226,8 @@ h2[data-part="title"] { margin: 0; }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .drift span, .glow, .flicker, .path::before, .path::after, .haze, .blink, .tally span.new { animation: none; }
-  .odo-strip, .share-human, .system-beat span { transition: none; }
+  .drift span, .glow, .flicker, .path::before, .path::after, .blink { animation: none; }
+  /* Without motion the smoke rests on its first frame. */
+  .smoke-tile { animation: none; }
+  .odo-strip, .heat-row span, .system-beat span { transition: none; }
 }

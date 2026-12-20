@@ -62,14 +62,16 @@
 
   $("uptime").textContent = `${new Date().getFullYear() - 2021}y`;
 
-  /* Visitors: rolling digits, a share bar and a tally of the last 160 arrivals.
-     The gateway doesn't count visits yet, so sampleArrival() stands in for its feed. */
+  /* Visitors: rolling digits and two heat strips, humans and bots per minute over the last hour.
+     The gateway doesn't count visits yet, so sampleArrival() and the seeded hour stand in for its feed. */
 
-  const TALLY = 160;
+  const MINUTES = 60;
   const DIGITS = 5;
   const bots = ["ClaudeBot", "Googlebot", "GPTBot", "bingbot", "curl/8.11"];
-  const visitors = { humans: 1284, bots: 3971, lastBot: bots[0], tally: [] };
-  for (let i = 0; i < TALLY; i++) visitors.tally.push(Math.random() < 0.3);
+  const visitors = { humans: 1284, bots: 3971, lastBot: bots[0], minutes: [] };
+  for (let i = 0; i < MINUTES; i++) {
+    visitors.minutes.push({ humans: Math.floor(Math.random() * 4), bots: Math.floor(Math.random() * 7) });
+  }
 
   function sampleArrival() {
     const human = Math.random() < 0.3;
@@ -101,36 +103,44 @@
   buildOdometer($("humans"));
   buildOdometer($("bots"));
 
-  const tally = $("tally");
-  function drawTally(animateFirst) {
-    tally.replaceChildren(...visitors.tally.map((human, i) => {
-      const cell = document.createElement("span");
-      if (human) cell.className = "human";
-      if (i === 0 && animateFirst) cell.classList.add("new");
-      return cell;
-    }));
-    const humans = visitors.tally.filter(Boolean).length;
-    $("tally-humans").textContent = humans;
-    $("tally-bots").textContent = TALLY - humans;
+  const heatRows = { humans: $("heat-humans"), bots: $("heat-bots") };
+  for (const row of Object.values(heatRows)) {
+    for (let i = 0; i < MINUTES; i++) row.append(document.createElement("span"));
+  }
+  function drawHeat() {
+    for (const [kind, row] of Object.entries(heatRows)) {
+      const max = Math.max(1, ...visitors.minutes.map((m) => m[kind]));
+      row.querySelectorAll("span").forEach((cell, i) => {
+        cell.style.opacity = (0.08 + 0.92 * (visitors.minutes[i][kind] / max)).toFixed(2);
+      });
+    }
   }
 
-  function drawVisitors(animateFirst) {
+  function drawVisitors() {
     setOdometer($("humans"), visitors.humans);
     setOdometer($("bots"), visitors.bots);
-    $("share").style.inlineSize = `${Math.round((visitors.humans / (visitors.humans + visitors.bots)) * 100)}%`;
     $("last-bot").textContent = visitors.lastBot;
-    drawTally(animateFirst);
+    drawHeat();
   }
 
   function arrive() {
     const { human, agent } = sampleArrival();
-    if (human) visitors.humans += 1;
-    else {
+    const now = visitors.minutes[MINUTES - 1];
+    if (human) {
+      visitors.humans += 1;
+      now.humans += 1;
+    } else {
       visitors.bots += 1;
+      now.bots += 1;
       visitors.lastBot = agent;
     }
-    visitors.tally = [human].concat(visitors.tally.slice(0, TALLY - 1));
-    drawVisitors(true);
+    drawVisitors();
+  }
+
+  // Each minute the oldest cell drops off the start and an empty one opens at the end.
+  function nextMinute() {
+    visitors.minutes = visitors.minutes.slice(1).concat({ humans: 0, bots: 0 });
+    drawHeat();
   }
 
   let arrivals = null;
@@ -138,8 +148,9 @@
     clearInterval(arrivals);
     arrivals = reduceMotion.matches ? null : setInterval(arrive, 1400);
   }
-  drawVisitors(false);
+  drawVisitors();
   runArrivals();
+  setInterval(nextMinute, 60000);
   reduceMotion.addEventListener("change", runArrivals);
 
   /* Tonight's moon, for the reader's own clock and hemisphere.

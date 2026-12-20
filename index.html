@@ -14,10 +14,9 @@
 <link rel="stylesheet" href="home.css">
 </head>
 <body class="dots">
+<div class="smoke" aria-hidden="true"><div class="smoke-tile"></div><div class="smoke-tile"></div><div class="smoke-tile"></div><div class="smoke-tile"></div></div>
 <div class="sky">
   <canvas class="moon" id="moon" width="64" height="64" role="img" aria-label="Tonight's moon"></canvas>
-  <div class="haze" aria-hidden="true"></div>
-  <div class="haze haze-far" aria-hidden="true"></div>
 
   <div class="page">
     <header class="banner">
@@ -70,11 +69,13 @@
           <div data-scope="panel" data-part="body" class="visitors">
             <div class="counts">
               <div class="count"><span class="count-label">Humans</span><span class="odo odo-human" id="humans" aria-live="off"></span></div>
-              <div class="count"><span class="count-label">Bots and agents</span><span class="odo" id="bots" aria-live="off"></span></div>
+              <div class="count"><span class="count-label">Bots</span><span class="odo" id="bots" aria-live="off"></span></div>
             </div>
-            <div class="share" aria-hidden="true"><div class="share-human dots" id="share"></div><div class="share-bot dots"></div></div>
-            <div class="tally" id="tally" role="img" aria-label="The last 160 visitors, humans in orange"></div>
-            <div class="tally-key"><span class="key-human">■ humans <span id="tally-humans"></span></span><span class="key-bot">■ bots <span id="tally-bots"></span></span></div>
+            <div class="heat" role="img" aria-label="Visitors per minute over the last hour, humans on top, bots below">
+              <div class="heat-row heat-human" id="heat-humans"></div>
+              <div class="heat-row heat-bot" id="heat-bots"></div>
+            </div>
+            <div class="heat-key"><span>1 h ago</span><span>per minute</span><span>now</span></div>
             <p class="last-bot"><span class="blink">●</span> You look human. The last bot in was <code id="last-bot"></code>.</p>
             <p class="sample">Sample numbers until the gateway counts visits.</p>
           </div>
