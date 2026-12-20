@@ -49,37 +49,13 @@
           </div>
         </section>
 
-        <section id="systems" data-scope="panel" data-part="container" class="card" aria-labelledby="systems-title">
-          <div data-scope="panel" data-part="head" class="card-head">
-            <h2 class="card-title" id="systems-title"><span class="card-scheme">~/</span>systems</h2>
-            <span class="status-badge" id="systems-summary" data-state="wait">[ CHECKING ]</span>
-          </div>
-          <div data-scope="panel" data-part="body">
-            <ul class="systems" id="systems-list"></ul>
-            <div class="systems-foot"><span>uptime since graduation: <b id="uptime"></b></span><span>pinged from your browser every 5 s</span></div>
-          </div>
-        </section>
+        <!-- Drawn by the gateway from its heartbeats, and reloaded by the frame itself every minute. -->
+        <iframe id="systems" class="live-frame live-systems" src="/live/systems" title="Systems status" style="--rows: 6"></iframe>
       </main>
 
       <aside class="side">
-        <section data-scope="panel" data-part="container" class="card" aria-labelledby="visitors-title">
-          <div data-scope="panel" data-part="head">
-            <div data-scope="panel" data-part="heading"><h2 data-scope="panel" data-part="title" id="visitors-title">Who's here today</h2><span data-scope="panel" data-part="description">Counted at the door, live</span></div>
-          </div>
-          <div data-scope="panel" data-part="body" class="visitors">
-            <div class="counts">
-              <div class="count"><span class="count-label">Humans</span><span class="odo odo-human" id="humans" aria-live="off"></span></div>
-              <div class="count"><span class="count-label">Bots</span><span class="odo" id="bots" aria-live="off"></span></div>
-            </div>
-            <div class="heat" role="img" aria-label="Visitors per minute over the last hour, humans on top, bots below">
-              <div class="heat-row heat-human" id="heat-humans"></div>
-              <div class="heat-row heat-bot" id="heat-bots"></div>
-            </div>
-            <div class="heat-key"><span>1 h ago</span><span>per minute</span><span>now</span></div>
-            <p class="last-bot"><span class="blink">●</span> You look human. The last bot in was <code id="last-bot"></code>.</p>
-            <p class="sample">Sample numbers until the gateway counts visits.</p>
-          </div>
-        </section>
+        <!-- Drawn by the gateway from its visit counts, and reloaded by the frame itself every 30 s. -->
+        <iframe class="live-frame live-visitors" src="/live/visitors" title="Who's here today"></iframe>
 
         <section data-scope="panel" data-part="container" class="card" aria-labelledby="tonight-title">
           <div data-scope="panel" data-part="head">
