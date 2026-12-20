@@ -1,5 +1,5 @@
 // Builds the gateway for hazylua.dev:
-//   dist/              the gateway's own static files, whose root is the domain's root: index.html, the profile page
+//   dist/              the gateway's own static files, whose root is the domain's root: the profile page and its files
 //   wrangler.json      the Worker's config, with one service binding per entry in routes.json
 // routes.json, at the repository's root, is the whole path map: a repository name, which is also its path, and the
 // deployment that serves it. It holds nothing host-specific, so another host (a reverse proxy on a server) can read the
@@ -20,7 +20,8 @@ for (const [repository, deployment] of Object.entries(routes)) {
 }
 
 rmSync(dist, { recursive: true, force: true });
-cpSync(join(repo, "index.html"), join(dist, "index.html"));
+// The profile page and the files it loads. SELF Web itself comes from /designs/, served by the designs Worker.
+for (const file of ["index.html", "home.css", "home.js", "haze.png"]) cpSync(join(repo, file), join(dist, file));
 
 const config = {
   $schema: "node_modules/wrangler/config-schema.json",
