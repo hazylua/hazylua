@@ -1,5 +1,5 @@
 /* The profile page's own look, on top of SELF Web (linked before this file, so these unlayered rules win).
-   Decoration (dither, moon, haze) sits on layers behind the content and never moves what the reader is reading. */
+   Decoration (dither, moon, mists) sits on layers behind the content and never moves what the reader is reading. */
 
 :root {
   --ember: var(--color-palette-brand-55);
@@ -24,12 +24,39 @@ a:hover { color: var(--ember); }
   background-image: radial-gradient(circle at 1px 1px, var(--dot) 1px, transparent 1.3px);
   background-size: 6px 6px;
 }
+/* The page's own ground stays fixed to the viewport, so the mists below light up exactly the same dots. */
+body.dots { background-attachment: fixed; }
+
+/* Mists: each is a layer of brighter dots on the same 6 px grid, shown only through a soft moving mask. The dots
+   never move; the mask does, so a mist seems to light up the grid as it passes. Where mists overlap, their layers
+   add up and the dots glow brighter. Durations are primes, so the mists rarely line up the same way twice. */
+.mists { position: fixed; inset: 0; pointer-events: none; z-index: 0; }
+.mist {
+  position: absolute;
+  inset: 0;
+  background-image: radial-gradient(circle at 1px 1px, rgb(240 234 227 / 0.5) 1px, transparent 1.3px);
+  background-size: 6px 6px;
+  background-attachment: fixed;
+  -webkit-mask-image: radial-gradient(closest-side, #000, rgb(0 0 0 / 0.6) 40%, transparent);
+  mask-image: radial-gradient(closest-side, #000, rgb(0 0 0 / 0.6) 40%, transparent);
+  -webkit-mask-repeat: no-repeat;
+  mask-repeat: no-repeat;
+  animation: mist linear infinite;
+}
+.mist-1 { --y: 8%; mask-size: 70vw 46vh; -webkit-mask-size: 70vw 46vh; animation-duration: 47s; }
+.mist-2 { --y: 30%; mask-size: 55vw 38vh; -webkit-mask-size: 55vw 38vh; animation-duration: 61s; animation-direction: reverse; animation-delay: -20s; }
+.mist-3 { --y: 62%; mask-size: 80vw 50vh; -webkit-mask-size: 80vw 50vh; animation-duration: 73s; animation-delay: -41s; }
+.mist-4 { --y: 90%; mask-size: 50vw 34vh; -webkit-mask-size: 50vw 34vh; animation-duration: 59s; animation-direction: reverse; animation-delay: -9s; }
+@keyframes mist {
+  from { -webkit-mask-position: -90vw var(--y); mask-position: -90vw var(--y); }
+  to { -webkit-mask-position: 190vw var(--y); mask-position: 190vw var(--y); }
+}
 
 .mono { font-family: var(--font-mono); }
 .muted { color: var(--color-text-muted); }
 
-/* Sky: the moon and two haze bands drift behind the banner. */
-.sky { position: relative; overflow: hidden; padding: 0 24px 64px; }
+/* Sky: the moon behind the banner. */
+.sky { position: relative; z-index: 1; overflow: hidden; padding: 0 24px 64px; }
 .moon {
   position: absolute;
   inset-block-start: 12px;
@@ -38,19 +65,6 @@ a:hover { color: var(--ember); }
   block-size: 160px;
   image-rendering: pixelated;
 }
-.haze {
-  position: absolute;
-  inset-inline: 0;
-  inset-block-start: 150px;
-  block-size: 96px;
-  opacity: 0.5;
-  background: url("haze.png") 0 0 / 640px 96px repeat-x;
-  image-rendering: pixelated;
-  pointer-events: none;
-  animation: drift 90s linear infinite;
-}
-.haze-far { inset-block-start: 236px; opacity: 0.3; animation-duration: 140s; animation-direction: reverse; }
-@keyframes drift { to { background-position-x: 640px; } }
 
 .page { position: relative; max-inline-size: 1120px; margin: 0 auto; display: flex; flex-direction: column; gap: 24px; }
 
@@ -206,6 +220,9 @@ h2[data-part="title"] { margin: 0; }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .drift span, .glow, .flicker, .path::before, .path::after, .haze, .blink { animation: none; }
+  .drift span, .glow, .flicker, .path::before, .path::after, .blink { animation: none; }
+  /* Without motion the mists rest in place as still patches of light. */
+  .mist { animation: none; -webkit-mask-position: 20% var(--y); mask-position: 20% var(--y); }
+  .mist-2, .mist-4 { -webkit-mask-position: 85% var(--y); mask-position: 85% var(--y); }
   .odo-strip, .heat-row span, .system-beat span { transition: none; }
 }

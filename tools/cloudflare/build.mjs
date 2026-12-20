@@ -21,7 +21,7 @@ for (const [repository, deployment] of Object.entries(routes)) {
 
 rmSync(dist, { recursive: true, force: true });
 // The profile page and the files it loads. SELF Web itself comes from /designs/, served by the designs Worker.
-for (const file of ["index.html", "home.css", "home.js", "haze.png"]) cpSync(join(repo, file), join(dist, file));
+for (const file of ["index.html", "home.css", "home.js"]) cpSync(join(repo, file), join(dist, file));
 
 const config = {
   $schema: "node_modules/wrangler/config-schema.json",
