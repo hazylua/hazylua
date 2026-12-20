@@ -1,28 +1,101 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" data-mode="dark">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>hazylua.dev</title>
+<meta name="description" content="hazylua's corner of the web: a programmer who lives in a computer.">
+<link rel="preload" href="/designs/systems/self/impl/html-css-js/30.0.0/fonts/ubuntu-latin-500-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/designs/systems/self/impl/html-css-js/30.0.0/fonts/ibm-plex-sans-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/designs/systems/self/impl/html-css-js/30.0.0/fonts/ibm-plex-sans-latin-500-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/designs/systems/self/impl/html-css-js/30.0.0/fonts/ibm-plex-serif-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/designs/systems/self/impl/html-css-js/30.0.0/fonts/lilex-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/designs/systems/self/impl/html-css-js/30.0.0/self-web.min.css">
+<link rel="stylesheet" href="home.css">
 </head>
-<body>
-<h1>hazylua.dev</h1>
-<p>My stuff.</p>
+<body class="dots">
+<div class="sky">
+  <canvas class="moon" id="moon" width="64" height="64" role="img" aria-label="Tonight's moon"></canvas>
+  <div class="haze" aria-hidden="true"></div>
+  <div class="haze haze-far" aria-hidden="true"></div>
 
-<h2>Routes</h2>
-<ul>
-  <li><a href="/designs/">/designs/</a>: design systems, their tokens, components and specifications (from <a href="https://github.com/hazylua/designs">hazylua/designs</a>)
-    <ul>
-      <li><a href="/designs/tools/palette-generator/">/designs/tools/palette-generator/</a>: palette generator, tonal palettes from a few source colors, checked in light and dark mode</li>
-    </ul>
-  </li>
-  <li><a href="/agents/">/agents/</a>: instruction files for coding agents, all in one plain-text page (from <a href="https://github.com/hazylua/agents">hazylua/agents</a>)</li>
-  <li><a href="/violentmonkey-scripts/">/violentmonkey-scripts/</a>: userscripts for Violentmonkey, each with an install button (from <a href="https://github.com/hazylua/violentmonkey-scripts">hazylua/violentmonkey-scripts</a>)</li>
-</ul>
+  <div class="page">
+    <header class="banner">
+      <a data-scope="wordmark" data-part="container" class="logo" href="/" aria-label="hazylua://home">
+        <span data-scope="wordmark" data-part="hazy" class="drift" dir="ltr"><span>h</span><span>a</span><span>z</span><span>y</span></span><span data-scope="wordmark" data-part="lua" class="glow" dir="ltr">lua</span><span data-scope="wordmark" data-part="scheme" class="flicker" dir="ltr">://</span><span class="path" aria-hidden="true"></span>
+      </a>
+      <nav class="nav">
+        <a href="#about">about</a>
+        <a href="#systems">systems</a>
+        <a href="https://github.com/hazylua">github</a>
+      </nav>
+    </header>
 
-<h2>Elsewhere</h2>
-<ul>
-  <li><a href="https://github.com/hazylua">github.com/hazylua</a></li>
-</ul>
+    <div class="columns">
+      <main class="main">
+        <section id="about" data-scope="panel" data-part="container" class="card">
+          <div data-scope="panel" data-part="body" class="about">
+            <h1 class="home-title">~/home</h1>
+            <p>Hey there, I'm hazylua and this is my corner!</p>
+            <p>I'm a programmer and I love a lot about computers. They're my home at the end of the day.</p>
+            <p>You can read some things about me below. Hope you like it here!</p>
+            <ul class="facts">
+              <li>I graduated as a bachelor in Computer Science in 2021;</li>
+              <li>Currently working as a full-stack web developer;</li>
+              <li>I love programming in general; developing fully-featured web applications; debugging and hacking away at programs to figure their data structures; modding with lua to implement my own ideas in a game. A computer is my home.</li>
+              <li>Acolyte of the AI-era paradigm.</li>
+            </ul>
+          </div>
+        </section>
+
+        <section id="systems" data-scope="panel" data-part="container" class="card" aria-labelledby="systems-title">
+          <div data-scope="panel" data-part="head">
+            <div data-scope="panel" data-part="heading"><h2 data-scope="panel" data-part="title" id="systems-title">Systems</h2></div>
+            <div data-scope="panel" data-part="actions">
+              <div data-scope="chip" data-part="container" data-tone="success" id="systems-chip"><span data-scope="chip" data-part="label" id="systems-summary">Checking</span></div>
+            </div>
+          </div>
+          <div data-scope="panel" data-part="body">
+            <ul class="systems" id="systems-list"></ul>
+            <div class="systems-foot"><span>uptime since graduation: <b id="uptime"></b></span><span>pinged from your browser every 5 s</span></div>
+          </div>
+        </section>
+      </main>
+
+      <aside class="side">
+        <section data-scope="panel" data-part="container" class="card" aria-labelledby="visitors-title">
+          <div data-scope="panel" data-part="head">
+            <div data-scope="panel" data-part="heading"><h2 data-scope="panel" data-part="title" id="visitors-title">Who's here today</h2><span data-scope="panel" data-part="description">Counted at the door, live</span></div>
+          </div>
+          <div data-scope="panel" data-part="body" class="visitors">
+            <div class="counts">
+              <div class="count"><span class="count-label">Humans</span><span class="odo odo-human" id="humans" aria-live="off"></span></div>
+              <div class="count"><span class="count-label">Bots and agents</span><span class="odo" id="bots" aria-live="off"></span></div>
+            </div>
+            <div class="share" aria-hidden="true"><div class="share-human dots" id="share"></div><div class="share-bot dots"></div></div>
+            <div class="tally" id="tally" role="img" aria-label="The last 160 visitors, humans in orange"></div>
+            <div class="tally-key"><span class="key-human">■ humans <span id="tally-humans"></span></span><span class="key-bot">■ bots <span id="tally-bots"></span></span></div>
+            <p class="last-bot"><span class="blink">●</span> You look human. The last bot in was <code id="last-bot"></code>.</p>
+            <p class="sample">Sample numbers until the gateway counts visits.</p>
+          </div>
+        </section>
+
+        <section data-scope="panel" data-part="container" class="card" aria-labelledby="tonight-title">
+          <div data-scope="panel" data-part="head">
+            <div data-scope="panel" data-part="heading"><h2 data-scope="panel" data-part="title" id="tonight-title">Tonight</h2><span data-scope="panel" data-part="description">Lua means moon</span></div>
+          </div>
+          <div data-scope="panel" data-part="body" class="tonight">
+            <span id="moon-phase"></span>
+            <span class="mono muted" id="moon-next"></span>
+            <span class="mono muted" id="moon-where"></span>
+          </div>
+        </section>
+      </aside>
+    </div>
+
+    <footer class="foot"><span>hazylua.dev · built with SELF</span><span>haze clears at dawn</span></footer>
+  </div>
+</div>
+<script src="home.js"></script>
 </body>
 </html>
