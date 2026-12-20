@@ -127,6 +127,9 @@ a:hover { color: var(--ember); }
    each is as tall as its card is at that width: the card's rows have fixed heights, and the frame's breakpoint (a
    container query on its column) matches the card's own (a media query on the frame's width). The color scheme
    must match the card's, or the browser paints the frame opaque instead of letting the smoke show through. */
+/* The two copies of a panel share one grid cell; the front one comes last and paints on top. */
+.live-stack { display: grid; }
+.live-stack > .live-frame { grid-area: 1 / 1; }
 .live-frame { display: block; inline-size: 100%; border: 0; color-scheme: dark; background: transparent; }
 .live-systems { --rows: 6; block-size: calc(var(--systems-chrome) + var(--rows) * var(--system-row) - var(--system-first-trim)); }
 .live-visitors { block-size: var(--visitors-height); }
@@ -143,7 +146,8 @@ a:hover { color: var(--ember); }
 }
 /* Inside a frame: no page of its own around the card, which fills the frame. */
 .live { margin: 0; background: transparent; color-scheme: dark; }
-.live .card { box-sizing: border-box; min-block-size: 100vh; }
+/* Opaque, so the back copy never shows through the front one. Against the page it looks the same as --card. */
+.live .card { box-sizing: border-box; min-block-size: 100vh; background: rgb(25 23 20); }
 .card { background: var(--card); }
 h2[data-part="title"] { margin: 0; }
 
