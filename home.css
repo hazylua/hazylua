@@ -168,6 +168,9 @@ a:hover { color: var(--ember); }
 /* Inside a frame: no page of its own around the card, which fills the frame. */
 .live { margin: 0; background: transparent; color-scheme: dark; }
 .live .card { box-sizing: border-box; min-block-size: 100vh; }
+/* A panel is one long streamed document that gains a card every period: only the newest shows. Not :last-child,
+   which Chromium doesn't match while the body is still being parsed, and a stream's body always is. */
+.live-stream > .card:has(~ .card) { display: none; }
 .card { background: var(--card); }
 h2[data-part="title"] { margin: 0; }
 
@@ -259,7 +262,7 @@ h2[data-part="title"] { margin: 0; }
 .odo { display: inline-flex; font-family: var(--font-mono); font-size: 32px; line-height: 1; font-variant-numeric: tabular-nums; }
 .odo-human { color: var(--ember); }
 .odo-digit { display: inline-block; block-size: 1em; overflow: hidden; }
-/* Each strip rolls from the digit shown before the frame reloaded (--from) to the current one (--to). */
+/* Each strip rolls from the digit shown on the card before (--from) to the current one (--to). */
 .odo-strip {
   display: flex;
   flex-direction: column;
