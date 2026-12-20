@@ -14,9 +14,9 @@ import { isPageView, pruneVisits, recordVisit } from "./visits.js";
 
 const live = {
   "/live/systems": (request, env) => systemsPanel(env, request),
-  "/live/systems.json": (request, env) => systemsJson(env),
+  "/live/systems.json": (request, env) => systemsJson(env, request),
   "/live/visitors": (request, env) => visitorsPanel(env, request),
-  "/live/visitors.json": (request, env) => visitorsJson(env),
+  "/live/visitors.json": (request, env) => visitorsJson(env, request),
   "/live/moon.svg": (request) => moonResponse(request),
 };
 

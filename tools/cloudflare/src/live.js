@@ -6,12 +6,23 @@
 // already is, and home.css is linked as /home.css?v=<its hash>, which the gateway serves as immutable.
 import { readHeartbeats } from "./heartbeats.js";
 import { isHuman, readVisits } from "./visits.js";
+import { cachedRead } from "./cache.js";
 
 const SELF_WEB = "/designs/systems/self/impl/html-css-js/30.0.0";
 const BEATS = 24;
 const MINUTES = 60;
 // A system whose last check is older than this is shown as waiting: the Cron Trigger has stopped reaching it.
 const STALE_MINUTES = 5;
+// How long one D1 read serves every viewer. Heartbeats land once a minute, so 20 s windows show a new beat within 20 s
+// of the Cron Trigger writing it; visits change by the second, and the panel reloads every 30 s.
+const SYSTEMS_CACHE_SECONDS = 20;
+const VISITS_CACHE_SECONDS = 15;
+
+const origin = (request) => new URL(request.url).origin;
+const heartbeats = (request, env, beats, now) =>
+  cachedRead(origin(request), `heartbeats-${beats}`, SYSTEMS_CACHE_SECONDS, () => readHeartbeats(env.DB, beats), now);
+const visits = (request, env, now) =>
+  cachedRead(origin(request), "visits", VISITS_CACHE_SECONDS, () => readVisits(env.DB, now, MINUTES), now);
 
 const escape = (text) =>
   String(text).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
@@ -85,7 +96,7 @@ const SYSTEMS_PERIOD = 60;
 const VISITORS_PERIOD = 30;
 
 export async function systemsPanel(env, request, now = Date.now()) {
-  const systems = await readHeartbeats(env.DB, BEATS);
+  const systems = await heartbeats(request, env, BEATS, now);
   const nowMinute = Math.floor(now / 60_000);
   let down = 0;
   let waiting = 0;
@@ -119,8 +130,8 @@ export async function systemsPanel(env, request, now = Date.now()) {
   );
 }
 
-export async function systemsJson(env, now = Date.now()) {
-  const systems = await readHeartbeats(env.DB, 1);
+export async function systemsJson(env, request, now = Date.now()) {
+  const systems = await heartbeats(request, env, 1, now);
   const nowMinute = Math.floor(now / 60_000);
   const list = systems.map(({ path, last }) => ({
     path,
@@ -159,15 +170,15 @@ function heatRow(perMinute, kind, noun) {
 }
 
 export async function visitorsPanel(env, request, now = Date.now()) {
-  const visits = await readVisits(env.DB, now, MINUTES);
+  const counts = await visits(request, env, now);
   const url = new URL(request.url);
   const [fromHumans, fromBots] = (url.searchParams.get("from") ?? "").split(".").map((n) => Number.parseInt(n, 10));
-  const { humans, bots } = visits.day;
+  const { humans, bots } = counts.day;
   const digits = Math.max(5, String(humans).length, String(bots).length);
   const you = isHuman(request) ? "You look human." : "You look like a bot.";
-  const lastBot = visits.lastBot ? `Last bot in: <code>${escape(visits.lastBot)}</code>` : "No bots in yet.";
-  const since = visits.total.since
-    ? `<span title="Counting since ${new Date(visits.total.since).toISOString().slice(0, 10)}">All time: ${visits.total.humans.toLocaleString("en")} humans, ${visits.total.bots.toLocaleString("en")} bots</span>`
+  const lastBot = counts.lastBot ? `Last bot in: <code>${escape(counts.lastBot)}</code>` : "No bots in yet.";
+  const since = counts.total.since
+    ? `<span title="Counting since ${new Date(counts.total.since).toISOString().slice(0, 10)}">All time: ${counts.total.humans.toLocaleString("en")} humans, ${counts.total.bots.toLocaleString("en")} bots</span>`
     : "Nobody counted yet.";
   return respond(
     page(
@@ -185,8 +196,8 @@ export async function visitorsPanel(env, request, now = Date.now()) {
       <div class="count"><span class="count-label">Bots</span>${odometer(bots, Number.isFinite(fromBots) ? fromBots : bots, digits, "odo")}</div>
     </div>
     <div class="heat" role="img" aria-label="Visitors per minute over the last hour, humans on top, bots below">
-      <div class="heat-row heat-human">${heatRow(visits.perMinute, "humans", "human")}</div>
-      <div class="heat-row heat-bot">${heatRow(visits.perMinute, "bots", "bot")}</div>
+      <div class="heat-row heat-human">${heatRow(counts.perMinute, "humans", "human")}</div>
+      <div class="heat-row heat-bot">${heatRow(counts.perMinute, "bots", "bot")}</div>
     </div>
     <div class="heat-key"><span>1 h ago</span><span>per minute</span><span>now</span></div>
     <div class="notes">
@@ -200,14 +211,14 @@ export async function visitorsPanel(env, request, now = Date.now()) {
   );
 }
 
-export async function visitorsJson(env, now = Date.now()) {
-  const visits = await readVisits(env.DB, now, MINUTES);
+export async function visitorsJson(env, request, now = Date.now()) {
+  const counts = await visits(request, env, now);
   return Response.json(
     {
-      last24h: visits.day,
-      total: { ...visits.total, since: visits.total.since ? new Date(visits.total.since).toISOString() : null },
-      perMinute: visits.perMinute.map((m) => ({ time: new Date(m.minute * 60_000).toISOString(), humans: m.humans, bots: m.bots })),
-      lastBot: visits.lastBot,
+      last24h: counts.day,
+      total: { ...counts.total, since: counts.total.since ? new Date(counts.total.since).toISOString() : null },
+      perMinute: counts.perMinute.map((m) => ({ time: new Date(m.minute * 60_000).toISOString(), humans: m.humans, bots: m.bots })),
+      lastBot: counts.lastBot,
     },
     { headers: { "cache-control": "no-store", "access-control-allow-origin": "*" } },
   );
