@@ -14,8 +14,6 @@
 <link rel="stylesheet" href="home.css">
 </head>
 <body class="dots">
-<!-- Drawn by the gateway as the reader sees it from where they are; a smaller grid on phones keeps the dots on the
-     ground's pitch. Before the smoke, so the smoke drifts over it. -->
 <picture>
   <source media="(max-width: 600px)" srcset="/live/moon.svg?cells=57">
   <img class="moon" id="moon" src="/live/moon.svg" alt="Tonight's moon" width="486" height="486">
@@ -54,13 +52,10 @@
           </div>
         </section>
 
-        <!-- Drawn by the gateway from its heartbeats, then a new card streamed in every minute. -->
         <iframe id="systems" class="live-frame live-systems" src="/live/systems" title="Systems status" style="--rows: 6"></iframe>
       </main>
 
       <aside class="side">
-        <!-- Drawn by the gateway from its visit counts, a new card streamed in every 30 s: people once a day, then every
-             page view. -->
         <iframe class="live-frame live-visitors" src="/live/visitors" title="Visitors"></iframe>
         <iframe class="live-frame live-hits" src="/live/hits" title="Hits"></iframe>
 
