@@ -1,5 +1,3 @@
-/* The profile page's own look, on top of SELF Web (linked before this file, so these unlayered rules win).
-   Decoration (dither, moon, smoke) sits on layers behind the content and never moves what the reader is reading. */
 
 :root {
   --ember: var(--color-palette-brand-55);
@@ -19,18 +17,10 @@ body {
 a { color: var(--color-text); }
 a:hover { color: var(--ember); }
 
-/* The dot-dither ground, also used to fill bars. */
 .dots {
   background-image: radial-gradient(circle at 1px 1px, var(--dot) 1px, transparent 1.3px);
   background-size: 6px 6px;
 }
-/* Smoke: three big clouds that drift through the grid by lighting its dots, made ahead of time by
-   tools/smoke/gen.py. smoke.webp holds 144 frames (12 x 12) of 240 x 152 cells, one pixel per dot; it is scaled 6x
-   so each pixel covers one dot, masked down to the dot itself, and stepped through with steps(), so it needs no
-   JavaScript. The frames loop and tile seamlessly, so four tiles cover screens wider or taller than one frame.
-   Each tile plays the sheet twice, one frame apart, and cross-fades the two over every frame: the dots glide from
-   one frame's brightness to the next instead of jumping. plus-lighter adds the two layers, so the blend is an
-   exact mix with no dip in brightness halfway. */
 .smoke {
   --frame-w: 1440px;
   --frame-h: 912px;
@@ -68,7 +58,6 @@ a:hover { color: var(--ember); }
     smoke-row var(--loop) steps(12) infinite,
     smoke-out var(--frame-time) linear infinite;
 }
-/* The next frame, fading in while the current one fades out. */
 .smoke-tile::after {
   animation-name: smoke-col, smoke-row, smoke-in;
   animation-delay: calc(-1 * var(--frame-time)), calc(-1 * var(--frame-time)), 0s;
@@ -82,10 +71,6 @@ a:hover { color: var(--ember); }
 .mono { font-family: var(--font-mono); }
 .muted { color: var(--color-text-muted); }
 
-/* The moon peeks in at the window's top-right corner, cut off by both edges, as part of the ground: fixed like the
-   ground's dots, placed on whole multiples of their 6 px pitch so its dots land on theirs, and under the smoke, which
-   drifts over it. Its disk spans the middle 80% of the drawing (389 px of 486), centred about 63 px in from the right
-   edge and 27 px down, so about 41% of it is in sight. */
 .moon {
   position: fixed;
   z-index: 0;
@@ -99,7 +84,6 @@ a:hover { color: var(--ember); }
 
 .page { position: relative; max-inline-size: 1120px; margin: 0 auto; display: flex; flex-direction: column; gap: 24px; }
 
-/* Banner: the wordmark, written as a terminal prompt. */
 .banner { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 16px; padding: 120px 0 72px; }
 .logo {
   --wordmark-hazy-font-size: var(--logo-size);
@@ -116,8 +100,6 @@ a:hover { color: var(--ember); }
 @keyframes glow { 50% { text-shadow: 0 0 18px rgb(240 234 227 / 0.55); } }
 .flicker { animation: flicker 4s steps(1) infinite; }
 @keyframes flicker { 0%, 100% { opacity: 1; } 92% { opacity: 0.35; } 95% { opacity: 1; } 97% { opacity: 0.5; } }
-/* The address finishes itself, followed by a terminal cursor. Its box keeps the width of the longest path, so
-   nothing beside it moves when the path changes. */
 .path {
   display: inline-flex;
   align-items: flex-end;
@@ -143,21 +125,15 @@ a:hover { color: var(--ember); }
 @keyframes blink { 50% { opacity: 0; } }
 .nav { display: flex; gap: 20px; font-family: var(--font-mono); font-size: 13px; }
 
-/* Columns: main and side, stacked on a phone. */
 .columns { display: flex; flex-wrap: wrap; gap: 24px; align-items: flex-start; }
 .main { flex: 999 1 560px; min-inline-size: 0; display: flex; flex-direction: column; gap: 24px; container-type: inline-size; }
 .side { flex: 1 1 280px; min-inline-size: 0; display: flex; flex-direction: column; gap: 24px; container-type: inline-size; }
 
-/* Live panels: whole cards drawn by the gateway at /live/ and framed here. A frame can't grow to fit its page, so
-   each is as tall as its card is at that width: the card's rows have fixed heights, and the frame's breakpoint (a
-   container query on its column) matches the card's own (a media query on the frame's width). The color scheme
-   must match the card's, or the browser paints the frame opaque instead of letting the smoke show through. */
 .live-frame { display: block; inline-size: 100%; border: 0; color-scheme: dark; background: transparent; }
 .live-systems { --rows: 6; block-size: calc(var(--systems-chrome) + var(--rows) * var(--system-row) - var(--system-first-trim)); }
 .live-visitors { block-size: var(--visitors-height); }
 .live-hits { block-size: var(--hits-height); }
 :root {
-  /* Measured from the cards: head, padding and footer, then one row (the first has no top padding). */
   --systems-chrome: 137px;
   --system-row: 53px;
   --system-first-trim: 11px;
@@ -165,19 +141,14 @@ a:hover { color: var(--ember); }
   --hits-height: 269px;
 }
 @container (max-width: 640px) {
-  /* Rows take two lines (the bar under the path); the one-line footer keeps the desktop chrome. */
   .live-systems { --system-row: 84px; }
 }
-/* Inside a frame: no page of its own around the card, which fills the frame. */
 .live { margin: 0; background: transparent; color-scheme: dark; }
 .live .card { box-sizing: border-box; min-block-size: 100vh; }
-/* A panel is one long streamed document that gains a card every period: only the newest shows. Not :last-child,
-   which Chromium doesn't match while the body is still being parsed, and a stream's body always is. */
 .live-stream > .card:has(~ .card) { display: none; }
 .card { background: var(--card); }
 h2[data-part="title"] { margin: 0; }
 
-/* Main cards are headed like the wordmark, ~/about and ~/systems, on a strip darker than the card. */
 .card-head {
   align-items: center;
   padding: 14px 16px;
@@ -195,7 +166,6 @@ h2[data-part="title"] { margin: 0; }
   color: var(--color-text);
 }
 .card-scheme { color: var(--color-brand-haze); }
-/* Terminal-style status text: mono capitals in brackets, colored like a shell's OK, FAIL and WAIT. */
 :root { --term-ok: #3fae55; --term-down: #e5484d; --term-wait: #d9a53a; }
 .status-badge {
   font-family: var(--font-mono);
@@ -208,14 +178,12 @@ h2[data-part="title"] { margin: 0; }
 .status-badge[data-state="down"] { color: var(--term-down); }
 .status-badge[data-state="wait"] { color: var(--term-wait); }
 
-/* About */
 .about { display: flex; flex-direction: column; gap: 16px; }
 .about p { margin: 0; font-size: 16px; line-height: 1.6; max-inline-size: 62ch; }
 .facts { margin: 8px 0 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 10px; max-inline-size: 70ch; }
 .facts li { position: relative; padding-inline-start: 22px; font-size: 15px; line-height: 1.55; color: var(--color-text-muted); }
 .facts li::before { content: "›"; position: absolute; inset-inline-start: 4px; color: var(--ember); font-family: var(--font-mono); }
 
-/* Systems */
 .systems { margin: 0; padding: 0; list-style: none; font-family: var(--font-mono); font-size: 13px; }
 .system {
   display: grid;
@@ -231,7 +199,6 @@ h2[data-part="title"] { margin: 0; }
 .system[data-state="down"] .system-state { color: var(--term-down); }
 .system[data-state="wait"] .system-state { color: var(--term-wait); }
 .system-path { grid-area: path; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-/* Heartbeat sparkline (drawn by sparkline() in tools/cloudflare/src/live.js). */
 .system-beat { grid-area: beat; position: relative; block-size: 32px; }
 .spark-fill {
   position: absolute; inset: 0;
@@ -257,7 +224,6 @@ h2[data-part="title"] { margin: 0; }
   .systems-foot { flex-direction: column; gap: 4px; }
 }
 
-/* Visitors */
 .visitors { display: flex; flex-direction: column; gap: 16px; }
 .counts { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 12px; }
 .count { display: flex; flex-direction: column; gap: 8px; }
@@ -265,7 +231,6 @@ h2[data-part="title"] { margin: 0; }
 .odo { display: inline-flex; font-family: var(--font-mono); font-size: 32px; line-height: 1; font-variant-numeric: tabular-nums; }
 .odo-human { color: var(--ember); }
 .odo-digit { display: inline-block; block-size: 1em; overflow: hidden; }
-/* Each strip rolls from the digit shown on the card before (--from) to the current one (--to). */
 .odo-strip {
   display: flex;
   flex-direction: column;
@@ -273,7 +238,6 @@ h2[data-part="title"] { margin: 0; }
   animation: odo-roll 0.9s cubic-bezier(0.2, 0.8, 0.2, 1) both;
 }
 @keyframes odo-roll { from { transform: translateY(calc(var(--from, 0) * -1em)); } }
-/* Heat strips: one cell per minute over the last hour, brighter where more visitors came in. */
 .heat { display: flex; flex-direction: column; gap: 3px; }
 .heat-row { display: grid; grid-template-columns: repeat(60, minmax(0, 1fr)); gap: 1px; }
 .heat-row span { block-size: 10px; opacity: 0.08; }
@@ -281,27 +245,23 @@ h2[data-part="title"] { margin: 0; }
 .heat-bot span { background: var(--color-palette-neutral-variant-70); }
 .heat-key { display: flex; justify-content: space-between; font-family: var(--font-mono); font-size: 11px; color: var(--color-text-muted); }
 .notes { display: flex; flex-direction: column; gap: 2px; }
-/* One line each, so the card keeps the height its frame was given. */
 .last-bot, .since { margin: 0; font-size: 13px; line-height: 1.5; color: var(--color-text-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .last-bot code { font-family: var(--font-mono); color: var(--color-text); }
 .since { font-size: 12px; }
 .blink { color: var(--ember); animation: blink 2s steps(1) infinite; }
 
-/* Tonight */
 .tonight { display: flex; flex-direction: column; gap: 6px; font-size: 13px; }
 
 .foot { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 12px; padding-block-start: 24px; font-family: var(--font-mono); font-size: 12px; color: var(--color-text-muted); }
 
 @media (max-width: 600px) {
   .sky { padding-inline: 16px; }
-  /* The same corner at 70%: 57 cells, a 274 px disk centred about 44 px in from the right and 21 px down. */
   .moon { inset-block-start: -150px; inset-inline-start: round(down, calc(100% - 215px), 6px); inline-size: 342px; block-size: 342px; }
   .banner { padding-block: 120px 40px; }
 }
 
 @media (prefers-reduced-motion: reduce) {
   .drift span, .glow, .flicker, .path::before, .path::after, .blink { animation: none; }
-  /* Without motion the smoke rests on its first frame. */
   .smoke-tile::before, .smoke-tile::after { animation: none; }
   .smoke-tile::after { display: none; }
   .odo-strip { animation: none; }

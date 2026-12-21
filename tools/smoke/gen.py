@@ -1,27 +1,17 @@
-"""Generate smoke.webp, the animated ground behind the page.
-
-The page plays it with CSS only (steps() over a sprite sheet), so it also runs with JavaScript off.
-One pixel is one cell of the page's 6 px dot grid; alpha is how lit that dot is.
-
-Shape: three big smoke clouds. Each is a soft blob on a closed path, textured by noise that moves
-through slow currents, and every dot rises fast and fades slowly (afterglow), so the smoke seems to
-move through the grid rather than slide across it.
-
-Looping and tiling: the noise is filtered in 3D Fourier space (t, y, x), so it is periodic on every
-axis; blob paths make whole turns per loop and use torus distance; the afterglow is run to its
-periodic steady state. So the last frame flows into the first and the frame tiles edge to edge.
-
-Usage: python3 tools/smoke/gen.py [out.webp] [preview.gif]   (needs numpy and Pillow)
-"""
+"""Usage: python3 tools/smoke/gen.py [out.webp] [preview.gif]   (needs numpy and Pillow)"""
 import sys
+from collections import namedtuple
+
 import numpy as np
 from PIL import Image
 
-T, H, W, COLS = 144, 152, 240, 12          # frames; frame is 1440 x 912 px on the page
+T, H, W, COLS = 144, 152, 240, 12
 SEED = 11
 BAYER = np.array([[0, 8, 2, 10], [12, 4, 14, 6], [3, 11, 1, 9], [15, 7, 13, 5]]) / 16
-LEVELS = np.linspace(0, 0.85, 6)           # alpha steps the dots can take
+ALPHA_LEVELS = np.linspace(0, 0.85, 6)
 COLOR = (240, 234, 227)
+Blob = namedtuple("Blob", "x0 y0 laps wobble_y radius phase")
+BLOBS = [Blob(40, 40, 1, 14, 34, 0.0), Blob(150, 100, 1, 18, 40, 2.1), Blob(210, 30, 0, 10, 28, 4.2)]
 
 rng = np.random.default_rng(SEED)
 kt = np.fft.fftfreq(T)[:, None, None]
@@ -30,7 +20,6 @@ kx = np.fft.fftfreq(W)[None, None, :]
 
 
 def periodic_noise(power, time_scale, cut):
-    """Unit-variance noise, periodic in t, y and x; `cut` removes features larger than ~1/cut cells."""
     k = np.sqrt(kx ** 2 + ky ** 2 + (kt * time_scale) ** 2)
     k[0, 0, 0] = 1
     amp = (1 / k ** power) * (1 - np.exp(-(k / cut) ** 2))
@@ -41,7 +30,6 @@ def periodic_noise(power, time_scale, cut):
 
 
 def warp(f, dx, dy):
-    """Sample f at (x + dx, y + dy), bilinear, wrapping at the edges."""
     yy, xx = np.meshgrid(np.arange(H), np.arange(W), indexing="ij")
     out = np.empty_like(f)
     for t in range(T):
@@ -57,7 +45,6 @@ def warp(f, dx, dy):
 
 
 def currents(limit=0.45):
-    """Broad, slow displacement fields, scaled so neighbouring dots never cross (crossing folds the smoke into creases)."""
     u = periodic_noise(4.0, 3.0, 0.012)
     v = periodic_noise(4.0, 3.0, 0.012)
     g = max(np.abs(np.gradient(f, axis=a)).max() for f in (u, v) for a in (1, 2))
@@ -65,12 +52,10 @@ def currents(limit=0.45):
 
 
 def blobs():
-    """Three soft envelopes on closed paths: whole turns per loop, torus distance, breathing radius."""
     t = np.arange(T)[:, None, None] / T * 2 * np.pi
     yy, xx = np.meshgrid(np.arange(H), np.arange(W), indexing="ij")
     env = np.zeros((T, H, W))
-    #        x0    y0   wraps-x  wobble-y  radius  breathe-phase
-    for cx, cy, laps, wy, r, ph in [(40, 40, 1, 14, 34, 0.0), (150, 100, 1, 18, 40, 2.1), (210, 30, 0, 10, 28, 4.2)]:
+    for cx, cy, laps, wy, r, ph in BLOBS:
         px = cx + W * laps * t[..., 0, 0] / (2 * np.pi) + 10 * np.sin(t[..., 0, 0] + ph)
         py = cy + wy * np.sin(t[..., 0, 0] * 2 + ph)
         dx = np.abs(xx[None] - px[:, None, None]) % W
@@ -81,10 +66,10 @@ def blobs():
     return env
 
 
-def afterglow(light, rise=0.6, fall=0.82, floor=0.08):
+def afterglow(light, rise=0.6, fall=0.82, floor=0.08, laps_to_steady_state=3):
     g = np.zeros((H, W))
     out = np.empty_like(light)
-    for _ in range(3):                      # reach the periodic steady state; keep the last lap
+    for _ in range(laps_to_steady_state):
         for t in range(T):
             g = np.where(light[t] > g, g + (light[t] - g) * rise, g * fall + light[t] * (1 - fall))
             out[t] = np.where(g < floor, 0, g)
@@ -93,19 +78,19 @@ def afterglow(light, rise=0.6, fall=0.82, floor=0.08):
 
 def dither(light):
     th = np.tile(BAYER, (H // 4, W // 4))
-    steps = len(LEVELS) - 1
+    steps = len(ALPHA_LEVELS) - 1
     v = light * steps
     lo = np.floor(v).clip(0, steps - 1)
-    return np.take(LEVELS, (lo + ((v - lo) > th)).astype(int))
+    return np.take(ALPHA_LEVELS, (lo + ((v - lo) > th)).astype(int))
 
 
 def build():
     texture = periodic_noise(2.4, 1.4, 0.035)
     env = blobs()
-    density = env * (0.55 + 0.45 * np.tanh(texture))           # smoke only inside the blobs, textured
+    density = env * (0.55 + 0.45 * np.tanh(texture))
     dx, dy = currents()
     density = warp(density, dx, dy)
-    light = np.clip((density - 0.38) / 0.45, 0, 1) ** 1.15        # soft, wide edges
+    light = np.clip((density - 0.38) / 0.45, 0, 1) ** 1.15
     return dither(afterglow(light))
 
 
@@ -122,7 +107,6 @@ def save_sheet(a, path):
 
 
 def save_preview(a, path, px=6):
-    """GIF as the page draws it: dim ground dots, lit dots where the smoke is."""
     ground, lit = np.array([52, 48, 44.0]), np.array(COLOR, float)
     mask = np.zeros((H * px, W * px), bool)
     for oy in (1, 2):

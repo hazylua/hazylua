@@ -1,6 +1,3 @@
-// Heartbeats: once a minute the Cron Trigger asks every system on the site for its front page and stores whether it
-// answered and how fast. A system is the gateway's own page (/) plus each repository in routes.json, reached the
-// same way visitors reach it, through its service binding.
 import routes from "../../../routes.json";
 import { bindingName } from "./binding.js";
 
@@ -22,7 +19,6 @@ async function check(env, system) {
         signal: AbortSignal.timeout(TIMEOUT_MS),
       }),
     );
-    // Any answer below 500 means the Worker for that path is running, even a sign-in redirect or a 404.
     return { up: response.status < 500, status: response.status, ms: Date.now() - started };
   } catch {
     return { up: false, status: null, ms: Date.now() - started };
@@ -40,7 +36,6 @@ export function pruneHeartbeats(db, now = Date.now()) {
   return [db.prepare("DELETE FROM heartbeats WHERE time < ?1").bind(Math.floor(now / 60_000) - HEARTBEAT_HISTORY_DAYS * 1440)];
 }
 
-// The last `beats` checks of each system, oldest first, with gaps left as null where a check is missing.
 export async function readHeartbeats(db, beats = 24) {
   const { results } = await db
     .prepare("SELECT system, time, up, status, ms FROM heartbeats WHERE time > (SELECT MAX(time) FROM heartbeats) - ?1 ORDER BY time")

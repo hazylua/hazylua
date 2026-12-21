@@ -1,14 +1,7 @@
-// Counts page views on every path the gateway serves, its own and the repositories', as humans or bots, and the
-// visitors behind them. A page view is a GET for a document: subresources (CSS, fonts, images), prefetches and the
-// live panels don't count.
-//
-// A visitor is counted once a day without keeping who they are: their IP address and user agent are hashed with that
-// day's random salt (see migrations/0002_unique_visitors.sql), and the salt is deleted when the day ends.
 
 const MINUTE = 60_000;
 const DAY = 86_400_000;
 
-// Names that only automated clients put in a user agent. Browsers never send any of these.
 const BOT_WORDS =
   /bot|crawl|spider|slurp|fetch|scrape|preview|monitor|uptime|headless|lighthouse|python|httpx|curl|wget|go-http|okhttp|axios|node|undici|java\/|libwww|scrapy|facebookexternalhit|embedly|whatsapp|telegram|discord|slack|claude|anthropic|gpt|openai|perplexity|bytespider|semrush|ahrefs|petal|yandex|baidu/i;
 
@@ -20,14 +13,11 @@ export function isPageView(request, url) {
   const purpose = request.headers.get("sec-purpose") ?? request.headers.get("purpose") ?? "";
   if (purpose.includes("prefetch")) return false;
   const dest = request.headers.get("sec-fetch-dest");
-  // Browsers say what they're loading. Clients that don't (most bots) count when the path isn't a file.
   if (dest) return dest === "document";
   const last = url.pathname.split("/").pop();
   return !FILE.test(last) || /\.html?$/i.test(last);
 }
 
-// A human is a browser that says so in every way a browser does: a Mozilla/ user agent with no bot words, a
-// preferred language, and a navigation (Sec-Fetch-Mode is sent by every current browser). Anything else is a bot.
 export function isHuman(request) {
   const agent = request.headers.get("user-agent") ?? "";
   if (request.cf?.verifiedBotCategory) return false;
@@ -39,7 +29,6 @@ export function isHuman(request) {
   );
 }
 
-// A short, readable name for the bot: the product named like a bot (Googlebot, GPTBot), else the tool (curl/8.11).
 export function botName(agent) {
   if (!agent) return "(no user agent)";
   const named = agent.match(/[a-z][\w.-]*(?:bot|crawler|spider|fetcher|scraper)[\w.-]*/i);
@@ -51,7 +40,6 @@ export function botName(agent) {
   return agent.split(/[\s(]/)[0].slice(0, 40) || "(no user agent)";
 }
 
-// Today's salt, made by whichever request comes first that day. Held per isolate, so most visits skip the read.
 let heldSalt = { day: -1, salt: null };
 async function salt(db, day) {
   if (heldSalt.day === day) return heldSalt.salt;
@@ -99,14 +87,12 @@ export async function recordVisit(db, request, now = Date.now()) {
   await db.batch(statements);
 }
 
-// Minutes and bots older than this are dropped by the hourly prune. The totals keep counting forever.
 export const VISIT_HISTORY_DAYS = 30;
 
 export function pruneVisits(db, now = Date.now()) {
   const cutoff = now - VISIT_HISTORY_DAYS * DAY;
   const today = Math.floor(now / DAY);
   return [
-    // A finished day's salt goes at once; its visitors stay one more day for the panel's "yesterday" line.
     db.prepare("DELETE FROM visit_salts WHERE day < ?1").bind(today),
     db.prepare("DELETE FROM visitors WHERE day < ?1").bind(today - 1),
     db.prepare("DELETE FROM visit_minutes WHERE minute < ?1").bind(Math.floor(cutoff / MINUTE)),
@@ -137,8 +123,6 @@ export async function readVisits(db, now = Date.now(), minutes = 60) {
   };
 }
 
-// Unique visitors: humans and bots seen in the last 24 hours, new visitors per minute over the last `minutes`, and
-// yesterday's totals. Someone who visits on both sides of midnight (UTC) has two ids, so counts twice in the 24 hours.
 export async function readVisitors(db, now = Date.now(), minutes = 60) {
   const minute = Math.floor(now / MINUTE);
   const today = Math.floor(now / DAY);

@@ -1,16 +1,3 @@
-// The homepage's live panels, drawn on the server as small HTML documents that the homepage frames. A panel is a
-// single long response: the gateway writes the first card, then a new card every period, and CSS shows only the
-// newest (home.css hides every card that has a later one). The frame doesn't reload between cards, so it doesn't
-// blink, and it needs no JavaScript.
-//
-// A frame that is still loading holds up its page's load event (and keeps the tab's spinner going), so the frame's
-// first answer is an ordinary page with one card. At the panel's next tick its <meta http-equiv="refresh"> swaps it
-// for the stream (?stream), by which time the homepage has long finished loading. A stream ends after STREAM_SECONDS,
-// which keeps the document from growing for ever; its own refresh only counts down once the document has finished
-// loading, so it reopens the stream a few seconds later, and does the same if the connection drops.
-//
-// Both stylesheets are cached for good (SELF Web's versioned folder, and home.css linked as /home.css?v=<its hash>,
-// which the gateway serves as immutable), so a reopened panel paints at once.
 import { readHeartbeats } from "./heartbeats.js";
 import { isHuman, readVisitors, readVisits } from "./visits.js";
 import { cachedRead } from "./cache.js";
@@ -18,10 +5,7 @@ import { cachedRead } from "./cache.js";
 const SELF_WEB = "/designs/systems/self/impl/html-css-js/30.0.0";
 const BEATS = 24;
 const MINUTES = 60;
-// A system whose last check is older than this is shown as waiting: the Cron Trigger has stopped reaching it.
 const STALE_MINUTES = 5;
-// How long one D1 read serves every viewer. Heartbeats land once a minute, so 20 s windows show a new beat within 20 s
-// of the Cron Trigger writing it; visits change by the second, and the panel gets a new card every 30 s.
 const SYSTEMS_CACHE_SECONDS = 20;
 const VISITS_CACHE_SECONDS = 15;
 
@@ -38,14 +22,11 @@ const escape = (text) =>
 
 const clock = (minute) => new Date(minute * 60_000).toISOString().slice(11, 16);
 
-// home.css by its content hash (written into the Worker's config by build.mjs), so the URL changes with every edit.
 export const homeCss = (env) => (env.HOME_CSS_HASH ? `/home.css?v=${env.HOME_CSS_HASH}` : "/home.css");
 
-// How long one streamed panel lives, and how soon after it ends (or its connection drops) the frame reopens it.
 const STREAM_SECONDS = 30 * 60;
 const REOPEN_SECONDS = 5;
 
-// `refresh` is the meta refresh's content: seconds, then optionally "; url=...".
 function head(env, title, refresh) {
   return `<!doctype html>
 <html lang="en" data-mode="dark">
@@ -64,8 +45,6 @@ function head(env, title, refresh) {
 }
 
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
-// Milliseconds until the next whole multiple of the period, plus an offset, by the server's clock: every open panel
-// asks for its next card in the same cache window, so they share one D1 read.
 const untilTick = (now, period, offset) => {
   const ms = period * 1000;
   return ms - ((((now - offset * 1000) % ms) + ms) % ms);
@@ -74,16 +53,10 @@ const untilTick = (now, period, offset) => {
 const HEADERS = {
   "content-type": "text/html; charset=utf-8",
   "cache-control": "no-store, no-transform",
-  // Uncompressed: the runtime gzips text by default, and its gzip holds streamed cards back until a buffer fills.
   "content-encoding": "identity",
   "x-robots-tag": "noindex",
 };
 
-/**
- * Streams a panel: `render(now, index, previous)` returns `{ html, state }` for one card; `state` is handed to the next
- * call (the visitors card rolls its digits from the last numbers). The first card is drawn before the response
- * starts, so a failing first read still answers with an error; a failing later read skips that card.
- */
 async function streamPanel(env, request, title, period, offset, render, now = Date.now()) {
   if (request.method === "HEAD") return new Response(null, { headers: HEADERS });
   const first = await render(now, 0, undefined);
@@ -113,7 +86,6 @@ async function streamPanel(env, request, title, period, offset, render, now = Da
       await write("</body>\n</html>\n");
       await writer.close();
     } catch {
-      // The reader went away (the tab closed or moved on): nothing left to write to.
       await writer.abort().catch(() => {});
     }
   })();
@@ -121,10 +93,6 @@ async function streamPanel(env, request, title, period, offset, render, now = Da
   return new Response(readable, { headers: HEADERS });
 }
 
-/**
- * Answers a panel: the stream when the URL asks for it, otherwise one card and a refresh into the stream at the next
- * tick that is at least MIN_HANDOVER_SECONDS away (so it lands well after the homepage's load event).
- */
 const MIN_HANDOVER_SECONDS = 10;
 async function panel(env, request, title, period, offset, render, now = Date.now()) {
   const url = new URL(request.url);
@@ -137,17 +105,11 @@ async function panel(env, request, title, period, offset, render, now = Date.now
   return new Response(html, { headers: HEADERS });
 }
 
-/* Systems */
-
-// One system's last checks as a sparkline: a line of response times over a dot-dithered fill, the newest check as an
-// ember dot and failed checks as red ticks. Plain HTML, CSS and an SVG line, so it needs no JavaScript. Positions are
-// percentages of the row's beat area; the fill is clipped to the same shape, so its dots keep their pitch at any width.
 function sparkline(beats) {
   const max = Math.max(50, ...beats.filter((b) => b?.up).map((b) => b.ms));
   const x = (i) => ((i / (beats.length - 1)) * 100).toFixed(2);
   const y = (b) => (b?.up ? 100 - Math.max(6, (b.ms / max) * 88) : 100).toFixed(2);
   const fill = [`0% 100%`, ...beats.map((b, i) => `${x(i)}% ${y(b)}%`), `100% 100%`].join(",");
-  // The line breaks where a minute has no check and drops to the floor where a check failed.
   const runs = [];
   let run = [];
   beats.forEach((b, i) => {
@@ -168,7 +130,6 @@ function sparkline(beats) {
 }
 
 const SYSTEMS_PERIOD = 60;
-// Heartbeats land a few seconds past each minute; ask 20 s in, when the minute's beat is written and cached.
 const SYSTEMS_OFFSET = 20;
 const VISITORS_PERIOD = 30;
 const VISITORS_OFFSET = 0;
@@ -221,10 +182,6 @@ export async function systemsJson(env, request, now = Date.now()) {
   );
 }
 
-/* Visitors */
-
-// Rolling digits: each strip starts at the digit shown on the previous card and rolls to the new one, so the counter
-// moves between cards without JavaScript.
 function odometer(value, before, digits, className) {
   const now = String(value).padStart(digits, "0");
   const then = String(Math.min(before, value)).padStart(digits, "0");
@@ -247,8 +204,6 @@ function heatRow(perMinute, kind, noun) {
 const day = (ms) => new Date(ms).toISOString().slice(0, 10);
 const plural = (n, noun) => `${n.toLocaleString("en")} ${noun}${n === 1 ? "" : "s"}`;
 
-// One counter card: humans and bots over the last 24 hours as rolling digits, the last hour as heat strips, and a few
-// one-line notes. `name` keys its ids; `from` is the previous card's numbers.
 function counterCard({ name, title, description, counts, noun, heatLabel, notes }, index, from) {
   const { humans, bots } = counts.day;
   const digits = Math.max(5, String(humans).length, String(bots).length);
@@ -273,7 +228,6 @@ function counterCard({ name, title, description, counts, noun, heatLabel, notes 
 </section>`;
 }
 
-// Unique visitors: each person (or bot) once a day, however many pages they open.
 function visitorsCard(counts, request, index, from) {
   const you = isHuman(request) ? "You look human." : "You look like a bot.";
   const yesterday = counts.yesterday
@@ -300,7 +254,6 @@ function visitorsCard(counts, request, index, from) {
   );
 }
 
-// Hits: every page view, as the Visitors card counted them before it counted people.
 function hitsCard(counts, index, from) {
   const lastBot = counts.lastBot ? `Last bot in: <code>${escape(counts.lastBot)}</code>` : "No bots in yet.";
   const since = counts.total.since
@@ -324,7 +277,6 @@ function hitsCard(counts, index, from) {
   );
 }
 
-// Each card rolls its digits from the numbers on the card before it.
 export function visitorsPanel(env, request, now = Date.now()) {
   return panel(env, request, "Visitors", VISITORS_PERIOD, VISITORS_OFFSET, async (at, index, from) => {
     const counts = await visitors(request, env, at);

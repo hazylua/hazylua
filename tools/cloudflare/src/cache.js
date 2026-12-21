@@ -1,16 +1,5 @@
-// Short-lived caches in front of the live panels' D1 reads, so a crowd of open panels (or someone hammering
-// /live/) costs one query per window instead of one per request. Two layers:
-// - this isolate's memory, which also folds concurrent requests into one read;
-// - the Cache API, shared by every isolate in a Cloudflare data centre. On workers.dev it does nothing, so there only
-//   the memory layer works.
-// Windows are aligned to the clock, so every viewer in a window sees the same numbers.
 const memory = new Map();
 
-/**
- * Returns `read()`'s result, read at most once per `seconds`-long window of the clock.
- * `key` names the read; `origin` is the request's origin (Cache API keys must be URLs on this zone).
- * A failed read is not cached: the next request tries again.
- */
 export async function cachedRead(origin, key, seconds, read, now = Date.now()) {
   const window = Math.floor(now / (seconds * 1000));
   const held = memory.get(key);
