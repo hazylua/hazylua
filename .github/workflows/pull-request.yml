@@ -17,3 +17,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: hazylua/agents/checks/pull-request@main
+        with:
+          messages: |
+            index.html
+            tools/cloudflare/src/live.js
