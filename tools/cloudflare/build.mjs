@@ -15,7 +15,7 @@ for (const [repository, deployment] of Object.entries(routes)) {
 }
 
 rmSync(dist, { recursive: true, force: true });
-for (const file of ["index.html", "home.css", "smoke.webp"]) cpSync(join(repo, file), join(dist, file));
+for (const file of ["index.html", "home.css", "smoke.webp", "icon.svg", "favicon.ico", "apple-touch-icon.png"]) cpSync(join(repo, file), join(dist, file));
 
 const config = {
   $schema: "node_modules/wrangler/config-schema.json",
