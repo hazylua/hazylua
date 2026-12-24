@@ -2,7 +2,7 @@ import { readHeartbeats } from "./heartbeats.js";
 import { isHuman, readVisitors, readVisits } from "./visits.js";
 import { cachedRead } from "./cache.js";
 
-const SELF_WEB = "/designs/systems/self/impl/html-css-js/31.0.0";
+const SELF_WEB = "/designs/systems/self/impl/html-css-js/33.0.0";
 const BEATS = 24;
 const MINUTES = 60;
 const STALE_MINUTES = 5;

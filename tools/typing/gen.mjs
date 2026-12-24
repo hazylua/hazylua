@@ -1,13 +1,19 @@
 import { readFileSync, writeFileSync } from "node:fs";
-import { dirname, join } from "node:path";
+import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
-const stylesheet = join(dirname(fileURLToPath(import.meta.url)), "..", "..", "home.css");
+const site = join(dirname(fileURLToPath(import.meta.url)), "..", "..");
+const stylesheet = join(site, "home.css");
+const page = join(site, "index.html");
+
+const designs = process.argv[2];
+if (!designs) throw new Error("usage: node tools/typing/gen.mjs <path to a designs checkout>");
+const drawing = JSON.parse(readFileSync(resolve(designs, "systems/self/brand/wordmark.json"), "utf8"));
 
 const SHOWN_WITHOUT_ANIMATION = "home";
 const WORDS_IN_ORDER = ["home", "about", "systems", "me", "home", "systems", "me", "about"];
 const SEED = 20261222;
-const ZERO_WIDTH_SPACE = "\\200B";
+const ROW = 125;
 
 const MS = {
   keystroke: [85, 230],
@@ -58,9 +64,53 @@ function withStartTimes(steps) {
 
 const percent = (ms, total) => `${+((ms / total) * 100).toFixed(3)}%`;
 
-function textKeyframes(steps, total) {
-  const frames = steps.map(({ text, start }) => `${percent(start, total)} { content: "${text || ZERO_WIDTH_SPACE}"; }`);
-  return `@keyframes paths { ${frames.join(" ")} }`;
+const em = (units) => `${+(units / 100).toFixed(4)}em`;
+
+function lettersOf(word) {
+  let x = 0;
+  const letters = [...word].map((letter, index) => {
+    x += drawing.kerning[word[index - 1] + letter] ?? 0;
+    const placed = { x, d: drawing.glyphs[letter].d };
+    x += drawing.glyphs[letter].advance;
+    return placed;
+  });
+  return { letters, width: x };
+}
+const widthOf = (word) => lettersOf(word).width;
+
+const rows = [...new Set(WORDS_IN_ORDER)];
+const rowOf = (text) => rows.findIndex((word) => word.startsWith(text));
+const widest = Math.max(...rows.map(widthOf));
+const roomForCaret = drawing.caret.before + drawing.caret.advance;
+
+function widthKeyframes(steps, total) {
+  return `@keyframes typed { ${steps.map(({ text, start }) => `${percent(start, total)} { inline-size: ${em(widthOf(text))}; }`).join(" ")} }`;
+}
+
+function rowKeyframes(steps, total) {
+  const changes = steps.filter(({ text }, index) => text && rowOf(text) !== rowOf(steps[index - 1]?.text || " "));
+  const frames = changes.map(({ text, start }) => `${percent(start, total)} { transform: translateY(${em(-rowOf(text) * ROW)}); }`);
+  return `@keyframes word { ${frames.join(" ")} }`;
+}
+
+const path = (part, d, x = 0) => `<path data-scope="wordmark" data-part="${part}" fill="currentColor" d="${d}"${x ? ` transform="translate(${+x.toFixed(2)} 0)"` : ""}/>`;
+
+function image(left, width, paths) {
+  const { top, height } = drawing.box;
+  return `<svg data-scope="wordmark" data-part="mark" viewBox="${left} ${top} ${+width.toFixed(2)} ${height}">${paths.join("")}</svg>`;
+}
+
+function logo() {
+  const { top } = drawing.box;
+  const { before, advance, shapes } = drawing.scheme;
+  const word = (text, row) => lettersOf(text).letters.map(({ x, d }) => `<path d="${d}" transform="translate(${+x.toFixed(2)} ${row * ROW})"/>`).join("");
+  const lua = lettersOf("lua");
+  return [
+    `<span class="drift">${[..."hazy"].map((letter) => image(0, widthOf(letter), [path("hazy", drawing.glyphs[letter].d)])).join("")}</span>`,
+    `<span class="glow">${image(0, lua.width, lua.letters.map(({ x, d }) => path("lua", d, x)))}</span>`,
+    `<span class="flicker">${image(-before, before + advance, Object.entries(shapes).map(([part, d]) => path(part, d)))}</span>`,
+    `<span class="path"><span class="typed"><svg data-scope="wordmark" data-part="name-end" viewBox="0 ${top} ${+widest.toFixed(2)} ${rows.length * ROW}" fill="currentColor">${rows.map(word).join("")}</svg></span></span>`,
+  ].join("\n        ");
 }
 
 function caretKeyframes(steps, total) {
@@ -76,20 +126,28 @@ function caretKeyframes(steps, total) {
   return `@keyframes caret { ${changes.map(({ at, opacity }) => `${percent(at, total)} { opacity: ${opacity}; }`).join(" ")} }`;
 }
 
-function replaceOnce(css, pattern, replacement) {
-  if (!pattern.test(css)) throw new Error(`home.css has nothing matching ${pattern}`);
-  return css.replace(pattern, () => replacement);
+function rewrite(file, rules) {
+  const text = rules.reduce((before, [pattern, replacement]) => {
+    if (!pattern.test(before)) throw new Error(`${file} has nothing matching ${pattern}`);
+    return before.replace(pattern, () => replacement);
+  }, readFileSync(file, "utf8"));
+  writeFileSync(file, text);
 }
 
 const steps = withStartTimes(timeline(WORDS_IN_ORDER, seededRandom(SEED)));
 const total = steps.at(-1).start + steps.at(-1).ms;
 const seconds = `${+(total / 1000).toFixed(3)}s`;
 
-const rules = [
-  [/\.path::before \{[^}]*\}/, `.path::before { content: "${SHOWN_WITHOUT_ANIMATION}"; animation: paths ${seconds} steps(1) infinite; }`],
-  [/@keyframes paths \{.*\}/, textKeyframes(steps, total)],
-  [/animation: caret [\d.]+s steps\(1\) infinite;/, `animation: caret ${seconds} steps(1) infinite;`],
+rewrite(stylesheet, [
+  [/--logo-word: [\d.]+em;/, `--logo-word: ${em(widthOf(SHOWN_WITHOUT_ANIMATION))};`],
+  [/--logo-path: [\d.]+em;/, `--logo-path: ${em(widest + roomForCaret)};`],
+  [/--logo-rows: [\d.]+em;/, `--logo-rows: ${em(rows.length * ROW)};`],
+  [/animation: typed [\d.]+s/, `animation: typed ${seconds}`],
+  [/animation: word [\d.]+s/, `animation: word ${seconds}`],
+  [/animation: caret [\d.]+s/, `animation: caret ${seconds}`],
+  [/@keyframes typed \{.*\}/, widthKeyframes(steps, total)],
+  [/@keyframes word \{.*\}/, rowKeyframes(steps, total)],
   [/@keyframes caret \{.*\}/, caretKeyframes(steps, total)],
-];
-writeFileSync(stylesheet, rules.reduce((css, [pattern, replacement]) => replaceOnce(css, pattern, replacement), readFileSync(stylesheet, "utf8")));
-console.log(`home.css: ${steps.length} text steps over ${seconds}`);
+]);
+rewrite(page, [[/(?<=<a [^>]*class="logo"[^>]*>\n)[^]*?(?=\n      <\/a>)/, `        ${logo()}`]]);
+console.log(`home.css and index.html: ${steps.length} steps over ${seconds}`);
