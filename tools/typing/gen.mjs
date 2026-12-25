@@ -27,8 +27,6 @@ const MS = {
 const TUBES = {
   hazy: { seed: 7, seconds: 31 },
   z: { seed: 29, seconds: 19 },
-  scheme: { seed: 11, seconds: 23 },
-  "scheme-end": { seed: 5, seconds: 17 },
 };
 const CHANCE = { hesitation: 0.18, stuckBackspace: 0.1 };
 
@@ -114,7 +112,7 @@ function logo() {
   return [
     `<span class="hazy">${[..."hazy"].map((letter) => image(0, widthOf(letter), [path("hazy", drawing.glyphs[letter].d)])).join("")}</span>`,
     `<span class="glow">${image(0, lua.width, lua.letters.map(({ x, d }) => path("lua", d, x)))}</span>`,
-    `<span class="scheme">${image(-before, before + advance, Object.entries(shapes).map(([part, d]) => path(part, d)))}</span>`,
+    image(-before, before + advance, Object.entries(shapes).map(([part, d]) => path(part, d))),
     `<span class="path"><span class="typed"><svg data-scope="wordmark" data-part="name-end" viewBox="0 ${top} ${+widest.toFixed(2)} ${rows.length * ROW}" fill="currentColor">${rows.map(word).join("")}</svg></span></span>`,
   ].join("\n        ");
 }
