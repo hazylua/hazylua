@@ -106,7 +106,7 @@ function logo() {
   const word = (text, row) => lettersOf(text).letters.map(({ x, d }) => `<path d="${d}" transform="translate(${+x.toFixed(2)} ${row * ROW})"/>`).join("");
   const lua = lettersOf("lua");
   return [
-    `<span class="drift">${[..."hazy"].map((letter) => image(0, widthOf(letter), [path("hazy", drawing.glyphs[letter].d)])).join("")}</span>`,
+    `<span class="hazy flicker">${[..."hazy"].map((letter) => image(0, widthOf(letter), [path("hazy", drawing.glyphs[letter].d)])).join("")}</span>`,
     `<span class="glow">${image(0, lua.width, lua.letters.map(({ x, d }) => path("lua", d, x)))}</span>`,
     `<span class="flicker">${image(-before, before + advance, Object.entries(shapes).map(([part, d]) => path(part, d)))}</span>`,
     `<span class="path"><span class="typed"><svg data-scope="wordmark" data-part="name-end" viewBox="0 ${top} ${+widest.toFixed(2)} ${rows.length * ROW}" fill="currentColor">${rows.map(word).join("")}</svg></span></span>`,

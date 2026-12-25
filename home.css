@@ -91,15 +91,11 @@ a:hover { color: var(--ember); }
   font-size: var(--logo-size);
   text-decoration: none;
 }
-.drift, .glow, .flicker { display: flex; }
-.drift svg { animation: haze 9s ease-in-out infinite; }
-.drift svg:nth-child(2) { animation-delay: 0.35s; }
-.drift svg:nth-child(3) { animation-delay: 0.7s; }
-.drift svg:nth-child(4) { animation-delay: 1.05s; }
-@keyframes haze { 0%, 100% { filter: blur(0); transform: none; } 45% { filter: blur(2.5px); transform: translateY(-3px); } 60% { filter: blur(0); } }
+.hazy, .glow, .flicker { display: flex; }
 .glow { animation: glow 5s ease-in-out infinite; }
 @keyframes glow { 50% { filter: drop-shadow(0 0 9px rgb(240 234 227 / 0.55)); } }
 .flicker { animation: flicker 4s steps(1) infinite; }
+.hazy { animation-delay: -1.5s; }
 @keyframes flicker { 0%, 100% { opacity: 1; } 92% { opacity: 0.35; } 95% { opacity: 1; } 97% { opacity: 0.5; } }
 .path {
   --logo-word: 2.4417em;
@@ -261,7 +257,7 @@ h2[data-part="title"] { margin: 0; }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .drift svg, .glow, .flicker, .typed, .typed svg, .path::after, .blink { animation: none; }
+  .glow, .flicker, .typed, .typed svg, .path::after, .blink { animation: none; }
   .smoke-tile::before, .smoke-tile::after { animation: none; }
   .smoke-tile::after { display: none; }
   .odo-strip { animation: none; }
