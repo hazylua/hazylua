@@ -3,5 +3,6 @@
   "agents": "hazylua-agents",
   "finances": "hazylua-finances",
   "violentmonkey-scripts": "hazylua-violentmonkey-scripts",
-  "logs": "hazylua-logs"
+  "logs": "hazylua-logs",
+  "rewind": "hazylua-rewind"
 }
