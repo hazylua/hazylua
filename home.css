@@ -54,18 +54,19 @@ a:hover { color: var(--highlight); }
   image-rendering: pixelated;
   mix-blend-mode: plus-lighter;
   animation:
-    smoke-col calc(var(--loop) / 12) steps(12) infinite,
+    smoke-even-col calc(var(--loop) / 12) steps(6) infinite,
     smoke-row var(--loop) steps(12) infinite,
-    smoke-out var(--frame-time) linear infinite;
-}
-.smoke-tile::after {
-  animation-name: smoke-col, smoke-row, smoke-in;
+    smoke-fade var(--frame-time) linear infinite alternate;
   animation-delay: calc(-1 * var(--frame-time)), calc(-1 * var(--frame-time)), 0s;
 }
-@keyframes smoke-col { from { background-position-x: 0; } to { background-position-x: calc(-12 * var(--frame-w)); } }
+.smoke-tile::after {
+  animation-name: smoke-odd-col, smoke-row, smoke-fade;
+  animation-delay: 0s, 0s, calc(-1 * var(--frame-time));
+}
+@keyframes smoke-even-col { from { background-position-x: 0; } to { background-position-x: calc(-12 * var(--frame-w)); } }
+@keyframes smoke-odd-col { from { background-position-x: calc(-1 * var(--frame-w)); } to { background-position-x: calc(-13 * var(--frame-w)); } }
 @keyframes smoke-row { from { background-position-y: 0; } to { background-position-y: calc(-12 * var(--frame-h)); } }
-@keyframes smoke-out { from { opacity: 1; } to { opacity: 0; } }
-@keyframes smoke-in { from { opacity: 0; } to { opacity: 1; } }
+@keyframes smoke-fade { from { opacity: 1; } to { opacity: 0; } }
 
 
 .mono { font-family: var(--font-mono); }
