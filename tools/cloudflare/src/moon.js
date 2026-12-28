@@ -1,9 +1,12 @@
+import { SIZE, TONES } from "./moon-map.js";
+
 // Positions use the low-precision formulas from Astronomy Answers, good to a fraction of a degree:
 // https://aa.quae.nl/en/reken/hemelpositie.html
 
 const PITCH = 6;
 const DISK_SHARE = 0.8;
-const EARTHSHINE = 0.12;
+const SUNSHINE = 1.15;
+const EARTHSHINE = 0.17;
 const DIMMEST = 0.45;
 
 const RAD = Math.PI / 180;
@@ -99,50 +102,15 @@ export function moonSky(now, latitude, longitude) {
   };
 }
 
-const MARIA = [
-  { name: "Oceanus Procellarum", x: -0.58, y: -0.02, rx: 0.3, ry: 0.48, depth: 0.42 },
-  { name: "Imbrium", x: -0.3, y: -0.45, rx: 0.27, ry: 0.24, depth: 0.45 },
-  { name: "Serenitatis", x: 0.2, y: -0.42, rx: 0.16, ry: 0.15, depth: 0.42 },
-  { name: "Tranquillitatis", x: 0.34, y: -0.12, rx: 0.2, ry: 0.17, depth: 0.4 },
-  { name: "Crisium", x: 0.68, y: -0.3, rx: 0.11, ry: 0.13, depth: 0.48 },
-  { name: "Fecunditatis", x: 0.6, y: 0.1, rx: 0.12, ry: 0.16, depth: 0.36 },
-  { name: "Nectaris", x: 0.4, y: 0.3, rx: 0.09, ry: 0.09, depth: 0.36 },
-  { name: "Nubium", x: -0.2, y: 0.36, rx: 0.17, ry: 0.13, depth: 0.32 },
-  { name: "Humorum", x: -0.52, y: 0.33, rx: 0.1, ry: 0.1, depth: 0.36 },
-  { name: "Frigoris", x: 0, y: -0.72, rx: 0.42, ry: 0.07, depth: 0.3 },
-  { name: "Vaporum", x: 0.05, y: -0.24, rx: 0.09, ry: 0.06, depth: 0.32 },
-  { name: "Sinus Medii", x: -0.05, y: 0.02, rx: 0.1, ry: 0.09, depth: 0.25 },
-];
-const CRATERS = [
-  { name: "Tycho", x: -0.15, y: 0.68, radius: 0.035, brightness: 0.45, rays: true },
-  { name: "Copernicus", x: -0.32, y: -0.2, radius: 0.04, brightness: 0.3, rays: true },
-  { name: "Kepler", x: -0.6, y: -0.12, radius: 0.025, brightness: 0.3, rays: false },
-  { name: "Aristarchus", x: -0.75, y: -0.38, radius: 0.02, brightness: 0.6, rays: false },
-  { x: 0.55, y: 0.62, radius: 0.03, brightness: 0.2, rays: false },
-  { x: 0.25, y: 0.75, radius: 0.04, brightness: 0.15, rays: false },
-  { x: -0.4, y: 0.72, radius: 0.035, brightness: 0.15, rays: false },
-  { x: 0.75, y: 0.35, radius: 0.025, brightness: 0.25, rays: false },
-];
-const TEXTURE = [
-  { frequency: 9, weight: 0.05, phases: [0.538, 1.487, 5.032] },
-  { frequency: 19, weight: 0.04, phases: [0.591, 2.72, 3.008] },
-  { frequency: 37, weight: 0.03, phases: [4.613, 0.714, 2.457] },
-];
-
-function albedo(x, y) {
-  let a = 0.92;
-  for (const { x: cx, y: cy, rx, ry, depth } of MARIA) {
-    const e = ((x - cx) / rx) ** 2 + ((y - cy) / ry) ** 2;
-    a -= depth * Math.max(0, Math.min(1, 1.25 - e)) ** 0.6 * 1.15;
-  }
-  for (const { frequency: f, weight: w, phases: [p0, p1, p2] } of TEXTURE) a += w * Math.sin(x * f + p0) * Math.sin(y * f * 1.1 + p1) + w * Math.sin((x + y) * f * 0.8 + p2);
-  for (const { x: cx, y: cy, radius: r, brightness: bright, rays } of CRATERS) {
-    const d = Math.hypot(x - cx, y - cy);
-    a += bright * Math.exp(-((d / r) ** 2));
-    a -= 0.12 * Math.exp(-(((d - r * 1.6) / (r * 0.5)) ** 2));
-    if (rays && d > r * 1.5) a += 0.18 * Math.cos(Math.atan2(y - cy, x - cx) * 9 + cx * 7) ** 12 * Math.exp(-d / 0.45);
-  }
-  return Math.min(1.25, Math.max(0.25, a));
+function tone(x, y) {
+  const u = Math.min(SIZE - 1.001, Math.max(0, ((x + 1) / 2) * SIZE - 0.5));
+  const v = Math.min(SIZE - 1.001, Math.max(0, ((y + 1) / 2) * SIZE - 0.5));
+  const i = Math.floor(u);
+  const j = Math.floor(v);
+  const at = (di, dj) => TONES[(j + dj) * SIZE + i + di];
+  const top = at(0, 0) * (1 - u + i) + at(1, 0) * (u - i);
+  const bottom = at(0, 1) * (1 - u + i) + at(1, 1) * (u - i);
+  return (top * (1 - v + j) + bottom * (v - j)) / 255;
 }
 
 function light(x, y, sun, turn) {
@@ -152,10 +120,11 @@ function light(x, y, sun, turn) {
   const lit = x * sun.x + y * sun.y + z * sun.z;
   const c = Math.cos(turn);
   const s = Math.sin(turn);
-  const a = albedo(x * c + y * s, -x * s + y * c);
-  const terminator = Math.min(1, Math.max(0, lit * 6 + 0.5));
-  const day = terminator > 0 ? a * (0.12 + 0.88 * terminator) * (0.62 + 0.38 * Math.max(0, lit) ** 0.3) : 0;
-  return { day, night: a * EARTHSHINE };
+  const surface = tone(x * c + y * s, -x * s + y * c);
+  const dusk = Math.min(1, Math.max(0, (lit + 0.1) / 0.32));
+  const terminator = dusk * dusk * (3 - 2 * dusk);
+  const day = surface * terminator * (0.62 + 0.38 * Math.max(0, lit) ** 0.3) * SUNSHINE;
+  return { day, night: surface * EARTHSHINE };
 }
 
 export function moonSvg(sky, cells = 81) {
