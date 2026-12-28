@@ -9,7 +9,7 @@ T, H, W, COLS = 144, 152, 240, 12
 SEED = 11
 BAYER = np.array([[0, 8, 2, 10], [12, 4, 14, 6], [3, 11, 1, 9], [15, 7, 13, 5]]) / 16
 ALPHA_LEVELS = np.linspace(0, 0.85, 6)
-COLOR = (240, 234, 227)
+COLOR = (235, 227, 230)
 Blob = namedtuple("Blob", "x0 y0 laps wobble_y radius phase")
 BLOBS = [Blob(40, 40, 1, 14, 34, 0.0), Blob(150, 100, 1, 18, 40, 2.1), Blob(210, 30, 0, 10, 28, 4.2)]
 
@@ -107,14 +107,14 @@ def save_sheet(a, path):
 
 
 def save_preview(a, path, px=6):
-    ground, lit = np.array([52, 48, 44.0]), np.array(COLOR, float)
+    ground, lit = np.array([48, 44, 52.0]), np.array(COLOR, float)
     mask = np.zeros((H * px, W * px), bool)
     for oy in (1, 2):
         for ox in (1, 2):
             mask[oy::px, ox::px] = True
     frames = []
     for t in range(T):
-        img = np.full((H * px, W * px, 3), (22, 20, 18), np.uint8)
+        img = np.full((H * px, W * px, 3), (19, 16, 22), np.uint8)
         col = ground + (lit - ground) * a[t][..., None]
         dots = np.repeat(np.repeat(col, px, 0), px, 1).astype(np.uint8)
         img[mask] = dots[mask]

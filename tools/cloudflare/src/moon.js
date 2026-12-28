@@ -179,7 +179,7 @@ export function moonSvg(sky, cells = 81) {
       dots.push(`<circle cx="${i * PITCH + 1}" cy="${j * PITCH + 1}" r="${r}" fill-opacity="${opacity}"/>`);
     }
   }
-  return `<svg xmlns="http://www.w3.org/2000/svg" width="${size}" height="${size}" viewBox="0 0 ${size} ${size}" fill="#f0eae3">${dots.join("")}</svg>`;
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="${size}" height="${size}" viewBox="0 0 ${size} ${size}" fill="#ebe3e6">${dots.join("")}</svg>`;
 }
 
 export function readerPlace(request) {
