@@ -3,7 +3,7 @@
   --highlight: var(--color-brand);
   --dot: rgb(235 227 230 / 0.09);
   --card: rgb(30 26 33 / 0.92);
-  --logo-size: min(clamp(44px, 9vw, 96px), (100vw - 32px) / 8.25);
+  --logo-size: min(clamp(48px, 9.9vw, 106px), (100vw - 32px) / 8.25);
 }
 
 body {
