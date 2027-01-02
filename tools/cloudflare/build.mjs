@@ -2,6 +2,7 @@ import { createHash } from "node:crypto";
 import { cpSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
+import { buildMyWork } from "../../me/build.mjs";
 import { bindingName } from "./src/binding.js";
 
 const here = dirname(fileURLToPath(import.meta.url));
@@ -16,6 +17,7 @@ for (const [repository, deployment] of Object.entries(routes)) {
 
 rmSync(dist, { recursive: true, force: true });
 for (const file of ["index.html", "home.css", "smoke.webp", "icon.svg", "favicon.ico", "apple-touch-icon.png"]) cpSync(join(repo, file), join(dist, file));
+await buildMyWork(join(dist, "me"), { shared: "../" });
 
 const config = {
   $schema: "node_modules/wrangler/config-schema.json",

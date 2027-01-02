@@ -2,7 +2,7 @@ import { readHeartbeats } from "./heartbeats.js";
 import { isHuman, readVisitors, readVisits } from "./visits.js";
 import { cachedRead } from "./cache.js";
 
-const SELF_WEB = "/designs/systems/self/impl/html-css-js/36.0.0";
+const SELF_WEB = "/designs/systems/self/impl/html-css-js/45.0.0";
 const BEATS = 24;
 const MINUTES = 60;
 const STALE_MINUTES = 5;
@@ -145,7 +145,7 @@ function systemsCard(systems, now, index) {
     const label = { ok: "[ OK ]", down: "[DOWN]", wait: "[WAIT]" }[state];
     const ms = state === "ok" ? `${last.ms} ms` : state === "down" ? "— ms" : "… ms";
     const beat = sparkline(beats);
-    return `<li class="system" data-state="${state}"><span class="system-state">${label}</span><a class="system-path" href="${escape(path)}">${escape(path)}</a>${beat}<span class="system-ms">${ms}</span></li>`;
+    return `<li class="system" data-state="${state}"><span class="system-state">${label}</span><a data-scope="link" data-part="container" data-tone="quiet" data-lines="one" class="system-path" href="${escape(path)}"><span data-scope="link" data-part="label">${escape(path)}</span></a>${beat}<span class="system-ms">${ms}</span></li>`;
   });
   const summary = down ? { state: "down", text: `[ ${down} DOWN ]` } : waiting ? { state: "wait", text: "[ WAITING ]" } : { state: "ok", text: "[ ALL OK ]" };
   return `<section data-scope="panel" data-part="container" class="card" aria-labelledby="systems-title-${index}">
@@ -155,7 +155,6 @@ function systemsCard(systems, now, index) {
   </div>
   <div data-scope="panel" data-part="body">
     <ul class="systems">${rows.join("")}</ul>
-    <div class="systems-foot"><span>checked every minute</span></div>
   </div>
 </section>`;
 }
@@ -234,19 +233,19 @@ function visitorsCard(counts, request, index, from) {
     ? `Yesterday: ${plural(counts.yesterday.humans, "human")}, ${plural(counts.yesterday.bots, "bot")}`
     : counts.since
       ? `Counting since ${day(counts.since)}`
-      : "Nobody counted yet.";
+      : "No visitors yet";
   return counterCard(
     {
       name: "visitors",
       title: "Visitors",
-      description: "Unique, across hazylua.dev, last 24 h",
+      description: "Last 24 h",
       counts,
       noun: "newcomer",
       heatLabel: "New visitors per minute over the last hour",
       notes: [
         ["last-bot", `<span class="blink">●</span> ${you}`],
         ["last-bot", yesterday],
-        ["since", "Each counted once a day. No IPs kept."],
+        ["since", "Your IP isn't stored."],
       ],
     },
     index,
@@ -255,15 +254,15 @@ function visitorsCard(counts, request, index, from) {
 }
 
 function hitsCard(counts, index, from) {
-  const lastBot = counts.lastBot ? `Last bot in: <code>${escape(counts.lastBot)}</code>` : "No bots in yet.";
+  const lastBot = counts.lastBot ? `Last bot: <code>${escape(counts.lastBot)}</code>` : "No bots yet";
   const since = counts.total.since
     ? `<span title="Counting since ${day(counts.total.since)}">All time: ${plural(counts.total.humans, "human hit")}, ${plural(counts.total.bots, "bot hit")}</span>`
-    : "Nothing counted yet.";
+    : "No hits yet";
   return counterCard(
     {
       name: "hits",
       title: "Hits",
-      description: "Every page view, last 24 h",
+      description: "Last 24 h",
       counts,
       noun: "hit",
       heatLabel: "Page views per minute over the last hour",

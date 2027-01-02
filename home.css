@@ -133,7 +133,7 @@ a:hover { color: var(--highlight); }
 .live-visitors { block-size: var(--visitors-height); }
 .live-hits { block-size: var(--hits-height); }
 :root {
-  --systems-chrome: 137px;
+  --systems-chrome: 83px;
   --system-row: 53px;
   --system-first-trim: 11px;
   --visitors-height: 291px;
@@ -196,7 +196,7 @@ h2[data-part="title"] { margin: 0; }
 .system-state { grid-area: state; color: var(--term-ok); }
 .system[data-state="down"] .system-state { color: var(--term-down); }
 .system[data-state="wait"] .system-state { color: var(--term-wait); }
-.system-path { grid-area: path; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.system-path { grid-area: path; justify-self: start; }
 .system-beat { grid-area: beat; position: relative; block-size: 32px; }
 .spark-fill {
   position: absolute; inset: 0;
@@ -210,16 +210,8 @@ h2[data-part="title"] { margin: 0; }
 .spark-hits { position: absolute; inset: 0; display: flex; }
 .spark-hits span { flex: 1; }
 .system-ms { grid-area: ms; text-align: end; color: var(--color-text-muted); font-variant-numeric: tabular-nums; }
-.systems-foot {
-  display: flex; justify-content: space-between; gap: 8px;
-  padding-block-start: 12px; border-block-start: 1px solid var(--color-border);
-  font-family: var(--font-mono); font-size: 13px; color: var(--color-text-muted);
-}
-.systems-foot span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.systems-foot b { font-weight: 400; color: var(--color-text); }
 @media (max-width: 640px) {
   .system { grid-template-columns: 56px minmax(0, 1fr) 56px; grid-template-areas: "state path ms" "beat beat beat"; }
-  .systems-foot { flex-direction: column; gap: 4px; }
 }
 
 .visitors { display: flex; flex-direction: column; gap: 16px; }

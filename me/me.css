@@ -1,0 +1,18 @@
+.code-name,
+.repository > [data-part="title"] {
+  font-family: var(--font-mono);
+}
+
+[data-scope="entry"][data-part="about"] p {
+  margin: 0;
+}
+
+[data-scope="island"][data-part="container"] {
+  scroll-margin-block-start: 16px;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  html {
+    scroll-behavior: smooth;
+  }
+}

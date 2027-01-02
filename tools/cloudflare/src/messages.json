@@ -1,0 +1,5 @@
+{
+  "tonight.fullMoon": "Full moon {when}",
+  "tonight.newMoon": "New moon {when}",
+  "tonight.place": "Seen from {place}, {height}"
+}

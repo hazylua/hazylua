@@ -1,0 +1,271 @@
+{
+  "title": "My Work",
+  "pageTitle": "My Work · hazylua",
+  "description": "hazylua's projects, and the guidelines behind them.",
+  "address": "hazylua://me",
+  "home": "hazylua.dev",
+  "places": "Sections",
+  "drawing": {
+    "change": "Change the drawing",
+    "names": {
+      "square-corners": "Square corners",
+      "hatched-strips": "Hatched strips",
+      "ruler": "Ruler",
+      "grid-of-crosses": "Grid of crosses"
+    }
+  },
+  "sections": [
+    {
+      "id": "apps",
+      "title": "Apps",
+      "groups": [
+        {
+          "columns": "three",
+          "entries": [
+            {
+              "name": "rewind",
+              "href": "https://github.com/hazylua/rewind",
+              "icon": "rewind",
+              "about": "A standalone Steam-like replay buffer for Windows. Meant as an action replay tool that doesn’t suck.",
+              "facts": [
+                ["Version", { "release": "rewind", "tag": "v" }],
+                ["Runs on", "Windows 10 and 11"],
+                ["License", "Noncommercial"]
+              ]
+            },
+            {
+              "name": "lookout",
+              "href": "https://github.com/hazylua/lookout",
+              "icon": "lookout",
+              "about": "RTSP camera feed manager with fancy zone creators for movement detection with lots of fine-tuning.",
+              "facts": [
+                ["Version", { "release": "lookout", "tag": "v" }],
+                ["Runs on", "Windows, or from source"],
+                ["License", "MIT"]
+              ]
+            },
+            {
+              "name": "finances",
+              "href": "https://github.com/hazylua/finances",
+              "icon": "finances",
+              "about": "Simple personal finance tracker that works on data you can get from “providers” like Organizze.",
+              "facts": [
+                ["Bank data", "Organizze"],
+                ["Runs on", "Cloudflare Workers"],
+                ["License", "Noncommercial"]
+              ]
+            }
+          ]
+        },
+        {
+          "repository": "widgets",
+          "href": "https://github.com/hazylua/widgets",
+          "columns": "two",
+          "entries": [
+            {
+              "name": "undertone",
+              "href": "https://github.com/hazylua/widgets/tree/main/undertone",
+              "icon": "undertone",
+              "about": "Background noise desktop widget, with an option to fade in when you log in.",
+              "facts": [
+                ["Version", { "release": "widgets", "tag": "undertone-v" }],
+                ["Runs on", "Windows and Linux"],
+                ["License", "MIT"]
+              ]
+            },
+            {
+              "name": "poe-tools",
+              "href": "https://github.com/hazylua/widgets/tree/main/poe-tools",
+              "icon": "poe-tools",
+              "about": "Path of Exile 2 tools in one small window. One lists the items you copy, the other plays a tune when a buff starts or runs out.",
+              "facts": [
+                ["Tools", "2"],
+                ["Runs on", "Windows, from source"],
+                ["License", "MIT"]
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "browser",
+      "title": "Browser",
+      "place": "start",
+      "groups": [
+        {
+          "repository": "browser-extensions",
+          "href": "https://github.com/hazylua/browser-extensions",
+          "columns": "one",
+          "entries": [
+            {
+              "name": "myHistory",
+              "words": true,
+              "href": "https://github.com/hazylua/browser-extensions/tree/main/my-history",
+              "icon": "my-history",
+              "about": "Standalone history tracker extension to replace the awful one from Firefox. Has an option to sync with a custom backend you can host yourself.",
+              "facts": [
+                ["Version", { "release": "browser-extensions", "tag": "my-history-v" }],
+                ["Works in", "Firefox and Chromium"],
+                ["License", "MIT"]
+              ]
+            }
+          ]
+        },
+        {
+          "columns": "one",
+          "entries": [
+            {
+              "name": "violentmonkey-scripts",
+              "href": "https://github.com/hazylua/violentmonkey-scripts",
+              "icon": "userscripts",
+              "about": "Small userscripts for a bunch of websites.",
+              "facts": [
+                ["Scripts", "5"],
+                ["Works with", "Violentmonkey"],
+                ["License", "MIT"]
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "stylings",
+      "title": "Stylings",
+      "place": "end",
+      "groups": [
+        {
+          "repository": "designs",
+          "href": "https://github.com/hazylua/designs",
+          "columns": "one",
+          "entries": [
+            {
+              "name": "self",
+              "href": "https://github.com/hazylua/designs/tree/main/systems/self",
+              "icon": "self",
+              "about": "The design system my apps are drawn with, written as markdown and JSON.",
+              "facts": [
+                ["Version", { "self": true }],
+                ["Themes", "8"],
+                ["License", "Noncommercial"]
+              ]
+            },
+            {
+              "name": "palette-generator",
+              "href": "https://hazylua.dev/designs/tools/palette-generator/",
+              "icon": "palette-generator",
+              "about": "The tool that makes `self`’s colors.",
+              "facts": [
+                ["Works as", "Page, API and MCP"],
+                ["License", "Noncommercial"]
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "scripting",
+      "title": "Scripting",
+      "groups": [
+        {
+          "columns": "one",
+          "entries": [
+            {
+              "name": "python-scripts",
+              "href": "https://github.com/hazylua/python-scripts",
+              "icon": "python-scripts",
+              "about": "Standalone Python scripts, each in its own folder. So far there’s [`noise-ranker`](https://github.com/hazylua/python-scripts/tree/main/noise-ranker), which ranks recordings by how loud the noise in them is.",
+              "facts": [
+                ["Scripts", "1"],
+                ["Needs", "Python 3.11 or later"],
+                ["License", "MIT"]
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "guidelines",
+      "title": "Guidelines",
+      "groups": [
+        {
+          "columns": "one",
+          "entries": [
+            {
+              "name": "agents",
+              "href": "https://github.com/hazylua/agents",
+              "icon": "agents",
+              "about": "The rules I give to coding agents. Take whatever is useful to you.",
+              "facts": [
+                ["Version", { "file": "agents/main/VERSION" }],
+                ["Starts at", "AGENTS.md"],
+                ["License", "MIT"]
+              ]
+            }
+          ]
+        },
+        {
+          "columns": "three",
+          "entries": [
+            {
+              "name": "Writing",
+              "words": true,
+              "href": "https://github.com/hazylua/agents/blob/main/AGENTS.md#writing",
+              "about": "Text that sounds like a person wrote it."
+            },
+            {
+              "name": "Housekeeping",
+              "words": true,
+              "href": "https://github.com/hazylua/agents/blob/main/AGENTS.md#housekeeping",
+              "about": "Guidelines on how to write commits and not keep a dirty repository history."
+            },
+            {
+              "name": "Pipelines",
+              "words": true,
+              "href": "https://github.com/hazylua/agents/tree/main/checks/pull-request",
+              "about": "Useful rules for maintaining code through enforceable rules and actions."
+            },
+            {
+              "name": "Architecture",
+              "words": true,
+              "href": "https://github.com/hazylua/agents/blob/main/ARCHITECTURE.md",
+              "about": "How I like to organize my code, in general."
+            },
+            {
+              "name": "Interfaces",
+              "words": true,
+              "href": "https://github.com/hazylua/agents/blob/main/UI.md",
+              "about": "Guidelines for UI elements and UX."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "if-youre-interested",
+      "title": "If you’re interested",
+      "groups": [
+        {
+          "columns": "two",
+          "entries": [
+            {
+              "name": "Lauren Tan",
+              "words": true,
+              "href": "https://x.com/poteto",
+              "about": "She’s on the React core team and talks a lot about getting good code out of AI agents. Start with [`pstack`](https://github.com/cursor/plugins/tree/main/pstack), the skills she uses for it. My comment rules and pull request check come from her advice."
+            },
+            {
+              "name": "Robert C. Martin (Uncle Bob)",
+              "words": true,
+              "href": "https://blog.cleancoder.com/",
+              "about": "He wrote [Clean Code](https://www.informit.com/store/clean-code-a-handbook-of-agile-software-craftsmanship-9780135398517) and [Clean Architecture](https://www.oreilly.com/library/view/-/9780134494272), which helped me as a developer. My architecture guidelines use his rules for naming, functions and error handling, and his layers."
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

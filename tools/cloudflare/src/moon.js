@@ -1,3 +1,4 @@
+import messages from "./messages.json";
 import { SIZE, TONES } from "./moon-map.js";
 
 // Positions use the low-precision formulas from Astronomy Answers, good to a fraction of a degree:
@@ -163,6 +164,8 @@ export function readerPlace(request) {
   };
 }
 
+const message = (key, values) => messages[key].replace(/\{(\w+)\}/g, (_, name) => values[name]);
+
 export function moonWords(sky, place, now) {
   const toFull = (sky.nextFull - now) / DAY;
   const toNew = (sky.nextNew - now) / DAY;
@@ -171,8 +174,8 @@ export function moonWords(sky, place, now) {
   const lit = Math.round(sky.lit * 100);
   return {
     phase: `${sky.name}, ${lit}% lit`,
-    next: toFull < toNew ? `full moon ${days(toFull)}` : `new moon ${days(toNew)}`,
-    where: `as seen from ${place.name}, ${height}`,
+    next: toFull < toNew ? message("tonight.fullMoon", { when: days(toFull) }) : message("tonight.newMoon", { when: days(toNew) }),
+    where: message("tonight.place", { place: place.name, height }),
     alt: `Tonight's moon: ${sky.name.toLowerCase()}, ${lit}% lit`,
   };
 }
