@@ -171,8 +171,8 @@ export function moonWords(sky, place, now) {
   const lit = Math.round(sky.lit * 100);
   return {
     phase: `${sky.name}, ${lit}% lit`,
-    next: toFull < toNew ? `full moon ${days(toFull)}` : `new moon ${days(toNew)}`,
-    where: `as seen from ${place.name}, ${height}`,
+    next: toFull < toNew ? `Full moon ${days(toFull)}` : `New moon ${days(toNew)}`,
+    where: `Seen from ${place.name}, ${height}`,
     alt: `Tonight's moon: ${sky.name.toLowerCase()}, ${lit}% lit`,
   };
 }

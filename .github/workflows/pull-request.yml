@@ -20,4 +20,5 @@ jobs:
         with:
           messages: |
             index.html
+            me/content.json
             tools/cloudflare/src/live.js

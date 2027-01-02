@@ -32,6 +32,8 @@ jobs:
           cache-dependency-path: tools/cloudflare/package-lock.json
       - run: npm ci
       - run: npm run build
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
       # Migrations only add, so the running Worker keeps working while they apply.
       - run: npx wrangler d1 migrations apply DB --remote
         env:
