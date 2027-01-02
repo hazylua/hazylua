@@ -68,6 +68,7 @@ ${FACES.map((face) => `<link rel="preload" href="${self}fonts/${face}.woff2" as=
 <link rel="stylesheet" href="${self}self-web.min.css">
 <link rel="stylesheet" href="${self}drawings.min.css">
 <link rel="stylesheet" href="me.css">
+<script src="${shared}mode.js"></script>
 </head>
 <body>
 <div ${part("index-frame", "frame")}>

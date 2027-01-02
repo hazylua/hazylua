@@ -2,7 +2,7 @@ import { readHeartbeats } from "./heartbeats.js";
 import { isHuman, readVisitors, readVisits } from "./visits.js";
 import { cachedRead } from "./cache.js";
 
-const SELF_WEB = "/designs/systems/self/impl/html-css-js/45.0.0";
+const SELF_WEB = "/designs/systems/self/impl/html-css-js/45.1.0";
 const BEATS = 24;
 const MINUTES = 60;
 const STALE_MINUTES = 5;
@@ -29,7 +29,7 @@ const REOPEN_SECONDS = 5;
 
 function head(env, title, refresh) {
   return `<!doctype html>
-<html lang="en" data-mode="dark">
+<html lang="en" data-mode="system">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -39,6 +39,7 @@ function head(env, title, refresh) {
 <base target="_top">
 <link rel="stylesheet" href="${SELF_WEB}/self-web.min.css">
 <link rel="stylesheet" href="${homeCss(env)}">
+<script src="/mode.js"></script>
 </head>
 <body class="live live-stream">
 `;

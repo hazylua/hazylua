@@ -8,4 +8,4 @@ const target = process.argv[2];
 if (!target) throw new Error("usage: node me/pages.mjs <folder>");
 
 await buildMyWork(target, { site: "https://hazylua.dev", shared: "" });
-for (const file of ["icon.svg", "favicon.ico", "apple-touch-icon.png"]) cpSync(join(repo, file), join(target, file));
+for (const file of ["mode.js", "icon.svg", "favicon.ico", "apple-touch-icon.png"]) cpSync(join(repo, file), join(target, file));

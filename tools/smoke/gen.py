@@ -1,4 +1,4 @@
-"""Usage: python3 tools/smoke/gen.py [out.webp] [preview.gif]   (needs numpy and Pillow)"""
+"""Usage: python3 tools/smoke/gen.py [dark.webp] [light.webp] [preview.gif]   (needs numpy and Pillow)"""
 import sys
 from collections import namedtuple
 
@@ -10,6 +10,8 @@ SEED = 11
 BAYER = np.array([[0, 8, 2, 10], [12, 4, 14, 6], [3, 11, 1, 9], [15, 7, 13, 5]]) / 16
 ALPHA_LEVELS = np.linspace(0, 0.85, 6)
 COLOR = (235, 227, 230)
+LIGHT_MODE_COLOR = (47, 27, 43)
+LIGHT_MODE_SHARE = 0.45
 Blob = namedtuple("Blob", "x0 y0 laps wobble_y radius phase")
 BLOBS = [Blob(40, 40, 1, 14, 34, 0.0), Blob(150, 100, 1, 18, 40, 2.1), Blob(210, 30, 0, 10, 28, 4.2)]
 
@@ -94,13 +96,13 @@ def build():
     return dither(afterglow(light))
 
 
-def save_sheet(a, path):
+def save_sheet(a, path, color=COLOR):
     rows = T // COLS
     img = np.zeros((rows * H, COLS * W, 4), np.uint8)
     for t in range(T):
         r, c = divmod(t, COLS)
         tile = img[r * H:(r + 1) * H, c * W:(c + 1) * W]
-        tile[..., :3] = COLOR
+        tile[..., :3] = color
         tile[..., 3] = (a[t] * 255).astype(np.uint8)
         tile[a[t] == 0] = 0
     Image.fromarray(img, "RGBA").save(path, "WEBP", lossless=True, method=6)
@@ -126,7 +128,8 @@ def save_preview(a, path, px=6):
 if __name__ == "__main__":
     a = build()
     save_sheet(a, sys.argv[1] if len(sys.argv) > 1 else "smoke.webp")
-    if len(sys.argv) > 2:
-        save_preview(a, sys.argv[2])
+    save_sheet(a * LIGHT_MODE_SHARE, sys.argv[2] if len(sys.argv) > 2 else "smoke-light.webp", LIGHT_MODE_COLOR)
+    if len(sys.argv) > 3:
+        save_preview(a, sys.argv[3])
     print("lit %.2f, loop seam %.3f vs frame step %.3f"
           % ((a > 0).mean(), np.abs(a[0] - a[-1]).mean(), np.abs(np.diff(a, axis=0)).mean()))
