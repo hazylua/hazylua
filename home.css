@@ -1,8 +1,9 @@
 
 :root {
   --highlight: var(--color-brand);
-  --dot: rgb(235 227 230 / 0.09);
-  --card: rgb(30 26 33 / 0.92);
+  --dot: light-dark(rgb(47 27 43 / 0.1), rgb(235 227 230 / 0.09));
+  --card: light-dark(rgb(255 255 255 / 0.94), rgb(30 26 33 / 0.92));
+  --glow: light-dark(rgb(255 255 255 / 0.9), rgb(235 227 230 / 0.55));
   --logo-size: min(clamp(48px, 9.9vw, 106px), (100vw - 32px) / 8.25);
 }
 
@@ -48,7 +49,7 @@ a:hover { color: var(--highlight); }
   content: "";
   position: absolute;
   inset: 0;
-  background-image: url(smoke.webp);
+  background-image: var(--smoke, url(smoke.webp));
   background-size: calc(12 * var(--frame-w)) calc(12 * var(--frame-h));
   background-repeat: no-repeat;
   image-rendering: pixelated;
@@ -79,7 +80,13 @@ a:hover { color: var(--highlight); }
   inset-inline-start: round(down, calc(100% - 306px), 6px);
   inline-size: 486px;
   block-size: 486px;
+  filter: var(--moon-ink, none);
+  opacity: var(--moon-share, 1);
   pointer-events: none;
+}
+:root[data-mode="light"] { --moon-ink: brightness(0.2); --moon-share: 0.8; --smoke: url(smoke-light.webp); }
+@media (prefers-color-scheme: light) {
+  :root[data-mode="system"] { --moon-ink: brightness(0.2); --moon-share: 0.8; --smoke: url(smoke-light.webp); }
 }
 .sky { position: relative; z-index: 1; overflow: hidden; padding: 0 24px 64px; }
 
@@ -92,9 +99,18 @@ a:hover { color: var(--highlight); }
   font-size: var(--logo-size);
   text-decoration: none;
 }
+.chain {
+  position: absolute;
+  inset-block-start: 0;
+  inset-inline-start: 892px;
+}
+.chain[hidden] { display: none; }
+@media (max-width: 1279px) {
+  .chain { inset-inline-start: 0; block-size: 98px; }
+}
 .hazy, .glow { display: flex; }
 .glow { animation: glow 5s ease-in-out infinite; }
-@keyframes glow { 50% { filter: drop-shadow(0 0 9px rgb(235 227 230 / 0.55)); } }
+@keyframes glow { 50% { filter: drop-shadow(0 0 9px var(--glow)); } }
 .hazy { animation: neon-hazy 31s steps(1) infinite; }
 .hazy svg:nth-child(3) { animation: neon-z 19s steps(1) infinite; }
 @keyframes neon-hazy { 0% { opacity: 1; } 2.903% { opacity: 0.59; } 3.145% { opacity: 1; } 3.525% { opacity: 1; } 6.882% { opacity: 0.76; } 7.452% { opacity: 0.84; } 7.622% { opacity: 0.8; } 8.083% { opacity: 0.83; } 8.307% { opacity: 0.71; } 8.776% { opacity: 0.84; } 9.158% { opacity: 0.7; } 9.804% { opacity: 0.83; } 9.97% { opacity: 1; } 11.423% { opacity: 0.53; } 11.564% { opacity: 1; } 12.108% { opacity: 0.47; } 12.338% { opacity: 1; } 12.784% { opacity: 1; } 26.556% { opacity: 0.82; } 26.77% { opacity: 0.83; } 26.991% { opacity: 0.74; } 27.195% { opacity: 0.81; } 27.522% { opacity: 0.72; } 27.936% { opacity: 0.87; } 28.309% { opacity: 0.79; } 28.858% { opacity: 0.85; } 29.079% { opacity: 0.68; } 29.341% { opacity: 0.94; } 29.554% { opacity: 0.69; } 30.074% { opacity: 0.85; } 30.214% { opacity: 0.79; } 30.883% { opacity: 0.88; } 31.225% { opacity: 1; } 38.171% { opacity: 0.46; } 38.405% { opacity: 1; } 38.94% { opacity: 0.2; } 42.096% { opacity: 0.89; } 42.349% { opacity: 0.22; } 43.065% { opacity: 0.5; } 43.245% { opacity: 0.18; } 43.897% { opacity: 0.72; } 44.115% { opacity: 0.3; } 44.654% { opacity: 0.83; } 44.821% { opacity: 0.24; } 45.482% { opacity: 1; } 50.735% { opacity: 0.3; } 50.868% { opacity: 1; } 51.425% { opacity: 1; } 61.963% { opacity: 0.77; } 62.464% { opacity: 0.91; } 62.85% { opacity: 0.71; } 63.552% { opacity: 0.9; } 63.889% { opacity: 0.77; } 64.511% { opacity: 0.82; } 64.896% { opacity: 1; } 69.507% { opacity: 0.73; } 69.809% { opacity: 0.92; } 70.161% { opacity: 0.8; } 70.694% { opacity: 0.95; } 70.98% { opacity: 0.8; } 71.667% { opacity: 0.87; } 71.855% { opacity: 0.77; } 72.46% { opacity: 0.93; } 72.638% { opacity: 1; } 77.938% { opacity: 0.69; } 78.261% { opacity: 0.87; } 78.514% { opacity: 0.68; } 78.709% { opacity: 0.83; } 78.844% { opacity: 0.67; } 79.49% { opacity: 0.95; } 79.634% { opacity: 0.68; } 80.037% { opacity: 0.87; } 80.355% { opacity: 0.72; } 80.734% { opacity: 0.92; } 81.047% { opacity: 1; } 90.849% { opacity: 0.73; } 91.333% { opacity: 0.84; } 91.598% { opacity: 0.81; } 91.833% { opacity: 0.84; } 92.176% { opacity: 0.82; } 92.769% { opacity: 0.86; } 92.99% { opacity: 0.83; } 93.313% { opacity: 0.85; } 93.566% { opacity: 0.82; } 93.968% { opacity: 0.95; } 94.239% { opacity: 0.74; } 94.607% { opacity: 0.88; } 94.812% { opacity: 1; } }
@@ -128,7 +144,7 @@ a:hover { color: var(--highlight); }
 .main { flex: 999 1 560px; min-inline-size: 0; display: flex; flex-direction: column; gap: 24px; container-type: inline-size; }
 .side { flex: 1 1 280px; min-inline-size: 0; display: flex; flex-direction: column; gap: 24px; container-type: inline-size; }
 
-.live-frame { display: block; inline-size: 100%; border: 0; color-scheme: dark; background: transparent; }
+.live-frame { display: block; inline-size: 100%; border: 0; background: transparent; }
 .live-systems { --rows: 6; block-size: calc(var(--systems-chrome) + var(--rows) * var(--system-row) - var(--system-first-trim)); }
 .live-visitors { block-size: var(--visitors-height); }
 .live-hits { block-size: var(--hits-height); }
@@ -142,7 +158,7 @@ a:hover { color: var(--highlight); }
 @container (max-width: 640px) {
   .live-systems { --system-row: 84px; }
 }
-.live { margin: 0; background: transparent; color-scheme: dark; }
+.live { margin: 0; background: transparent; }
 .live .card { box-sizing: border-box; min-block-size: 100vh; }
 .live-stream > .card:has(~ .card) { display: none; }
 .card { background: var(--card); }
@@ -200,7 +216,7 @@ h2[data-part="title"] { margin: 0; }
 .system-beat { grid-area: beat; position: relative; block-size: 32px; }
 .spark-fill {
   position: absolute; inset: 0;
-  background-image: radial-gradient(circle at 1px 1px, rgb(235 227 230 / 0.45) 0.8px, transparent 1.1px);
+  background-image: radial-gradient(circle at 1px 1px, color-mix(in srgb, var(--color-text) 45%, transparent) 0.8px, transparent 1.1px);
   background-size: 3px 3px;
 }
 .system-beat svg { position: absolute; inset: 0; inline-size: 100%; block-size: 100%; overflow: visible; }

@@ -16,7 +16,7 @@ for (const [repository, deployment] of Object.entries(routes)) {
 }
 
 rmSync(dist, { recursive: true, force: true });
-for (const file of ["index.html", "home.css", "smoke.webp", "icon.svg", "favicon.ico", "apple-touch-icon.png"]) cpSync(join(repo, file), join(dist, file));
+for (const file of ["index.html", "home.css", "mode.js", "smoke.webp", "smoke-light.webp", "icon.svg", "favicon.ico", "apple-touch-icon.png"]) cpSync(join(repo, file), join(dist, file));
 await buildMyWork(join(dist, "me"), { shared: "../" });
 
 const config = {
