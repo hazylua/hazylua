@@ -1,4 +1,4 @@
-const apiHeaders = process.env.GITHUB_TOKEN ? { authorization: `Bearer ${process.env.GITHUB_TOKEN}` } : {};
+const apiHeaders = process.env.GITHUB_TOKEN ? { authorization: `bearer ${process.env.GITHUB_TOKEN}` } : {};
 
 async function read(url, headers = {}) {
   const response = await fetch(url, { headers, signal: AbortSignal.timeout(10_000) });

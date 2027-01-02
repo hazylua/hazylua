@@ -60,7 +60,7 @@ export function renderPage(content, { icons, wordmark, self, home, shared }) {
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light dark">
-<title>${escape(content.title)} · hazylua</title>
+<title>${escape(content.pageTitle)}</title>
 <meta name="description" content="${escape(content.description)}">
 <link rel="icon" href="${shared}icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="${shared}apple-touch-icon.png">

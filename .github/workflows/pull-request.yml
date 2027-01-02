@@ -22,3 +22,4 @@ jobs:
             index.html
             me/content.json
             tools/cloudflare/src/live.js
+            tools/cloudflare/src/messages.json
